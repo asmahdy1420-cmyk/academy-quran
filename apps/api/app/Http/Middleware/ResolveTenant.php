@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Sandbox\Sandboxes;
+use App\Sandbox\SandboxExpired;
 use Closure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
@@ -26,6 +28,9 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  *     host, in any environment (a server without DNS for academy subdomains).
  *
  * A token for academy A sent to academy B's host or header is refused (403).
+ *
+ * A sandbox (App\Sandbox) nobody used for sandbox.ttl_hours, or one already deleted, is refused whole
+ * (SandboxExpired: 410, a page back to the landing page); any signed-in request to a live one restarts its clock.
  */
 final class ResolveTenant
 {
@@ -35,6 +40,7 @@ final class ResolveTenant
         private readonly TenantContext $tenants,
         private readonly TenantDirectory $directory,
         private readonly IdentityApi $identity,
+        private readonly Sandboxes $sandboxes,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -53,15 +59,32 @@ final class ResolveTenant
             throw new AuthenticationException;
         }
 
+        // A sandbox's host after it was deleted: say so, never another academy (the local fallback) in its place.
+        if ($fromToken === null && $this->sandboxes->isSandboxHost($request->getHost()) && $this->fromHost($request) === null) {
+            throw new SandboxExpired;
+        }
+
         $tenant = $fromToken ?? $fromRequest ?? throw TenantNotResolved::forRequest();
 
         if (! $tenant->active) {
             throw new TenantSuspended;
         }
 
+        $sandbox = $this->sandboxes->state($tenant->id, fresh: true);
+        if ($sandbox?->expired()) {
+            throw new SandboxExpired;
+        }
+
         $this->tenants->set($tenant);
 
-        return $next($request);
+        $response = $next($request);
+
+        // Signed in (a panel's session or the apps' token, known once the route's own middleware ran): the sandbox is in use.
+        if ($sandbox !== null && $request->user() !== null) {
+            $this->sandboxes->touch($tenant->id);
+        }
+
+        return $response;
     }
 
     public function terminate(): void

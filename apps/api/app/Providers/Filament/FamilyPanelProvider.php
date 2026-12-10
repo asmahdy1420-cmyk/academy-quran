@@ -2,8 +2,8 @@
 
 namespace App\Providers\Filament;
 
-use Filament\Support\Colors\Color;
 use App\Filament\Family\FamilyHome;
+use App\Filament\Family\FamilyPlugin;
 use App\Http\Middleware\AuthenticateForPanel;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SetPanelLocale;
@@ -12,6 +12,7 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -20,7 +21,6 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Modules\Learning\Filament\Family\LearningFamilyPlugin;
-use App\Filament\Family\FamilyPlugin;
 use Modules\Quran\Filament\Family\QuranFamilyPlugin;
 use Modules\SharedKernel\Realtime\EnableBrowserEcho;
 
@@ -45,6 +45,8 @@ final class FamilyPanelProvider extends PanelProvider
             ->maxContentWidth('6xl')
             ->pages([FamilyHome::class])
             // Live screens: one socket per page (Reverb, EnableBrowserEcho below), and the helper they share.
+            // A self-serve sandbox says so on every page, sign-in included (App\Sandbox).
+            ->renderHook(PanelsRenderHook::BODY_START, fn () => view('sandbox.banner'))
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn () => view('shared::live'))
             // Motion: pages slide in, cards follow, bars fill, numbers count up; none for reduced motion.
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('shared::motion.styles'))

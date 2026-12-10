@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\ResolveTenant;
+use App\Sandbox\Sandboxes;
+use App\Sandbox\SandboxExpired;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -62,6 +64,20 @@ return Application::configure(basePath: dirname(__DIR__))
             app()->setLocale($request->getPreferredLanguage(SetLocale::SUPPORTED) ?? 'ar');
 
             return response()->view('shared::suspended', [], 503);
+        });
+        // An expired (or deleted) sandbox: 410, with the way back to the landing page for a new one.
+        $exceptions->dontReport(SandboxExpired::class);
+        $exceptions->render(function (SandboxExpired $e, Request $request) {
+            app()->setLocale($request->getPreferredLanguage(SetLocale::SUPPORTED) ?? 'ar');
+            $landing = (string) config('sandbox.landing_url');
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'type' => 'https://rattil.progma.tech/problems/sandbox-expired', 'title' => __('sandbox.expired.title'), 'status' => 410,
+                    'code' => 'sandbox-expired', 'detail' => __('sandbox.expired.body', ['hours' => Sandboxes::hoursLabel()]), 'landing_url' => $landing,
+                ], 410, ['Content-Type' => 'application/problem+json']);
+            }
+
+            return response()->view('sandbox.expired', ['landing' => $landing], 410);
         });
         $exceptions->render(fn (Throwable $e, Request $request) => ProblemDetails::render($e, $request));
 

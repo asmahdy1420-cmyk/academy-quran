@@ -70,7 +70,7 @@ final class DemoQuranPlansSeeder extends Seeder
             return;
         }
         $this->now = CarbonImmutable::now();
-        $owner = (string) DB::table('users')->where('email', 'owner@demo.test')->value('id');
+        $owner = (string) DB::table('users')->where('email', self::email('owner'))->value('id');
         $first = ! QuranPlan::query()->exists();
         if ($first) {
             $settings->handle([
@@ -106,13 +106,19 @@ final class DemoQuranPlansSeeder extends Seeder
         }
     }
 
+    /** A demo account's email: the fixed demo's at demo.test, a sandbox's at its own domain (Database\Seeders\DemoAcademySeeder). */
+    private static function email(string $key): string
+    {
+        return $key.'@'.config('demo.email_domain', 'demo.test');
+    }
+
     /** The learner's Quran course still taught, not in a group. */
     private function course(string $student): ?object
     {
         return DB::table('enrollments as e')
             ->join('subjects as s', fn ($j) => $j->on('s.academy_id', '=', 'e.academy_id')->on('s.id', '=', 'e.subject_id'))
             ->join('users as u', 'u.id', '=', 'e.student_id')
-            ->where('u.email', "{$student}@demo.test")->where('s.kind', 'quran')->whereIn('e.status', ['active', 'pending_payment'])
+            ->where('u.email', self::email($student))->where('s.kind', 'quran')->whereIn('e.status', ['active', 'pending_payment'])
             ->whereNotExists(fn ($q) => $q->from('group_members as m')->whereColumn('m.enrollment_id', 'e.id')->whereNull('m.left_on'))
             ->orderBy('e.created_at')->first(['e.id', 'e.student_id', 'e.teacher_id']);
     }
@@ -175,10 +181,9 @@ final class DemoQuranPlansSeeder extends Seeder
     /** The exam booked with another teacher of the Quran for the day after the lesson that reached it, held, and passed with no mistake. */
     private function examine(QuranExam $exam, Session $after, ?Session $next, object $course): void
     {
-        $owner = (string) DB::table('users')->where('email', 'owner@demo.test')->value('id');
+        $owner = (string) DB::table('users')->where('email', self::email('owner'))->value('id');
         $examiners = DB::table('user_roles as r')->join('users as u', 'u.id', '=', 'r.user_id')
-            ->where('r.role', 'teacher')->where('u.id', '!=', $course->teacher_id)->where('u.email', 'like', '%@demo.test')
-            ->whereIn('u.email', ['mahmoud@demo.test', 'sara@demo.test', 'mona@demo.test'])->orderBy('u.email')->pluck('u.id')->map(fn ($id) => (string) $id);
+            ->where('r.role', 'teacher')->where('u.id', '!=', $course->teacher_id)->whereIn('u.email', [self::email('mahmoud'), self::email('sara'), self::email('mona')])->orderBy('u.email')->pluck('u.id')->map(fn ($id) => (string) $id);
         $latest = min(($next?->starts_at ?? $this->now)->subHours(2)->getTimestamp(), $this->now->subHours(2)->getTimestamp());
         $day = $after->ends_at->setTimezone('Asia/Riyadh')->addDay()->startOfDay();
 

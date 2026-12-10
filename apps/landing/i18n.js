@@ -43,12 +43,29 @@
     'try.2t': 'Teacher', 'try.2': "Today's lessons, the shared mushaf and the lesson report.",
     'try.3t': 'Parent', 'try.3': "Your child's hifz map, mistakes notebook, reports and certificates.",
     'try.open': 'Open', 'try.note': 'The data is made up and goes back to how it was every night, so try anything.',
+    'nav.sandbox': 'Try it yourself', 'hero.sandbox': 'Try it yourself now',
+    'sb.eyebrow': 'Your own trial academy', 'sb.title': 'Try Rattil yourself, on an academy of your own',
+    'sb.lead': 'In seconds you get a whole academy with sample data: teachers, students, lessons, hifz maps and certificates, and an account for each role with passwords only you have. It is deleted 24 hours after the last sign-in.',
+    'sb.open': 'Create my trial academy',
+    'sb.m.title': 'Your trial academy', 'sb.m.lead': 'We set up a whole academy with sample data and an account for each role. Nothing in it sends email or messages.',
+    'sb.m.name': 'Your name (optional)', 'sb.m.email': 'Your email (optional, if you would like us to follow up)',
+    'sb.m.rule': 'The trial academy and all its data are deleted 24 hours after anyone last signed in to it.',
+    'sb.m.start': 'Create the academy', 'sb.m.loading': 'Setting up your academy… a moment.',
+    'sb.m.ready': 'Your academy is ready', 'sb.m.keep': 'Keep these accounts: they will not be shown again.',
+    'sb.r.owner': 'Academy office', 'sb.r.teacher': 'Teacher', 'sb.r.guardian': 'Parent', 'sb.r.student': 'Student',
+    'sb.email': 'Email', 'sb.password': 'Password', 'sb.copy': 'Copy', 'sb.copied': 'Copied', 'sb.login': 'Sign-in page',
+    'sb.m.rule2': 'Trial account: the academy and all its data are deleted 24 hours after the last sign-in, and every sign-in adds another 24 hours.',
+    'sb.m.enter': 'Enter now', 'sb.m.failed': 'The academy could not be created', 'sb.m.retry': 'Try again',
+    'sb.err.network': 'Could not reach the server. Check your connection and try again.',
     'foot.by': 'by', 'foot.city': 'Istanbul',
     'shots.hifz-map': "A student's hifz map"
   };
 
   var AR = {};
   var root = document.documentElement;
+
+  // A word in the page's current language (the script on the trial dialog reads its own through this).
+  window.rattilText = function (key) { var v = (root.lang === 'en' ? EN : AR)[key]; return v == null ? AR[key] : v; };
 
   function nodes(attr) { return document.querySelectorAll('[' + attr + ']'); }
 
