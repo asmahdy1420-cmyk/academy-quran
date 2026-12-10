@@ -2,23 +2,31 @@
 
 namespace App\Providers;
 
-use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Model;
+use App\Http\Api\SandboxController;
+use App\Http\Controllers\SandboxEnterController;
 use App\Mail\HostingerMailTransport;
 use App\Mail\RecipientGuard;
+use App\Sandbox\Sandboxes;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Modules\Platform\Ai\DemoSpeechToText;
+use Modules\SharedKernel\Ai\SpeechToText;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->scoped(Sandboxes::class);
+
+        // A sandbox never reaches a paid speech provider: its recitation checks hear the demo's words.
+        $this->app->extend(SpeechToText::class, fn (SpeechToText $speech, $app) => $app->make(Sandboxes::class)->current() ? new DemoSpeechToText : $speech);
     }
 
     public function boot(): void
@@ -36,6 +44,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Rattil's own API endpoints for the portal and the app (the modules mount theirs the same way).
         Route::prefix('api/v1')->middleware(['api', 'tenant', 'locale', 'timezone'])->group(base_path('routes/api.php'));
+
+        // Self-serve sandboxes (App\Sandbox): made from the landing page with no academy yet; entered on the sandbox's own host.
+        Route::prefix('api/v1/public')->middleware('api')->group(function () {
+            Route::post('sandbox', [SandboxController::class, 'store'])->name('sandbox.create');
+        });
+        Route::middleware(['web', 'tenant'])->get('sandbox/enter', SandboxEnterController::class)->name('sandbox.enter');
 
         // Catch lazy loading, silently discarded attributes and missing attributes in dev and tests.
         Model::shouldBeStrict(! $this->app->isProduction());

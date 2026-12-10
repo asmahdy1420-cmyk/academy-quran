@@ -24,6 +24,7 @@ final class Academy extends Model
 
     protected $attributes = [
         'settings' => '{}',
+        'is_sandbox' => false,
     ];
 
     protected function casts(): array
@@ -31,6 +32,10 @@ final class Academy extends Model
         return [
             'status' => AcademyStatus::class,
             'settings' => 'array',
+            'is_sandbox' => 'boolean',
+            'sandbox_claimed_at' => 'immutable_datetime',
+            'sandbox_last_access_at' => 'immutable_datetime',
+            'sandbox_contact' => 'array',
         ];
     }
 

@@ -81,6 +81,16 @@ The landing page's "Try it yourself" section lists the demo accounts (password `
 and seeds the demo afresh. Copies of both server scripts and their cron files are in `server/`. A real academy's
 server must not run the reset.
 
+## Self-serve sandboxes ("Try it yourself")
+
+Each visitor gets an academy at `try-xxxx.<PLATFORM_DOMAIN>`, so before turning it on in production:
+
+- a wildcard DNS record `*.<PLATFORM_DOMAIN>` to the server, and a wildcard certificate (certbot with a DNS
+  challenge; Caddy needs its DNS plugin) with an nginx `server_name *.<PLATFORM_DOMAIN>` block like the office's;
+- `PLATFORM_DOMAIN`, `CORS_ALLOWED_ORIGINS` (the landing's origin) and the `SANDBOX_*` values in `.env`;
+- the scheduler running (`sandbox:prune` hourly, `sandbox:pool` every ten minutes) and the queue worker (it fills the
+  pool). `SANDBOX_ENABLED=false` turns the endpoint off.
+
 ## Where things are
 
 | Address | What |

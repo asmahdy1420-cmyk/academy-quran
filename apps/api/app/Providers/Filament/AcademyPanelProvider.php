@@ -2,7 +2,7 @@
 
 namespace App\Providers\Filament;
 
-use Filament\Support\Colors\Color;
+use App\Filament\Academy\AcademyPlugin;
 use App\Http\Middleware\AuthenticateForPanel;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SetPanelLocale;
@@ -11,6 +11,7 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -18,7 +19,6 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use App\Filament\Academy\AcademyPlugin;
 use Modules\Quran\Filament\QuranPlugin;
 use Modules\SharedKernel\Filament\NavGroup;
 use Modules\SharedKernel\Realtime\EnableBrowserEcho;
@@ -39,6 +39,8 @@ final class AcademyPanelProvider extends PanelProvider
             ->default()
             ->id('academy')
             // Live screens: one socket per page (Reverb, EnableBrowserEcho below) for the bell and any live part, and the helper they share.
+            // A self-serve sandbox says so on every page, sign-in included (App\Sandbox).
+            ->renderHook(PanelsRenderHook::BODY_START, fn () => view('sandbox.banner'))
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn () => view('shared::live'))
             // Motion: pages slide in, cards follow, bars fill, numbers count up; none for reduced motion.
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('shared::motion.styles'))

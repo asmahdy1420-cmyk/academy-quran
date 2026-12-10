@@ -34,13 +34,17 @@ Then:
 | http://localhost:8100/teach | a teacher | `nour@demo.test` / `password` |
 | http://localhost:8100/my | a guardian (or the student `yousef@demo.test`) | `yousef.guardian@demo.test` / `password` |
 
+Your own sandbox academy (as a visitor of the landing page gets one): serve `apps/landing` (for example
+`python3 -m http.server 8130 --directory apps/landing`), open http://localhost:8130 and press "جرّب بنفسك". It opens at
+`http://try-xxxx.localhost:8100` and is deleted 24 hours after its last sign-in (`php artisan sandbox:prune`).
+
 The portal: `cd apps/web && npm install && API_INTERNAL_URL=http://localhost:8100 ACADEMY=demo npm run dev`.
 The app: see [apps/mobile/README.md](apps/mobile/README.md).
 
 ## Tests
 
 ```bash
-docker compose -p quran run --rm --no-deps -T api ./vendor/bin/pest          # API: 136 tests
+docker compose -p quran run --rm --no-deps -T api ./vendor/bin/pest          # API: 147 tests
 cd apps/web && npm test && npm run typecheck && npm run lint                    # portal: 111 tests
 cd apps/mobile && flutter analyze && flutter test                               # app: 76 tests
 ```

@@ -69,6 +69,23 @@ what the portal and the app ask around everything else: `branding` (public), `fa
 (`app/Http/Api`, tested in `tests/Feature/Standalone/AppApiTest.php`). Signing in by a one-time code and two-step
 sign-in are not in Rattil yet: the portal offers the password only.
 
+## Self-serve sandboxes
+
+The landing page's "Try it yourself" calls `POST /api/v1/public/sandbox` (no sign-in, no academy; `app/Sandbox`,
+`config/sandbox.php`). It hands out an academy of the visitor's own (`academies.is_sandbox`), filled by the same
+`DemoAcademySeeder` as the fixed `demo` (which is never a sandbox), at `try-xxxx.{PLATFORM_DOMAIN}`, its accounts at
+`{key}@try-xxxx.sandbox.test`. The office, a teacher, a guardian and a student get passwords of their own; the answer
+also carries a signed one-click link (`/sandbox/enter`, good once, 15 minutes) into `/admin`. Seeding takes seconds,
+so `FillSandboxPool` keeps `SANDBOX_POOL_SIZE` ready (scheduled `sandbox:pool`, and after each claim). Abuse: a hidden
+field, `SANDBOX_RATE_PER_HOUR` per address, `SANDBOX_MAX_LIVE` alive at once.
+
+`ResolveTenant` refuses a sandbox nobody used for `SANDBOX_TTL_HOURS` (410 and a page back to the landing; the same
+for a deleted sandbox's host) and moves `sandbox_last_access_at` on any signed-in request (panels, API, portal; at
+most once a minute). `sandbox:prune` (hourly) deletes expired sandboxes: every tenant table's rows as `lms_owner`
+with the academy set for RLS (the audit log's append-only trigger off inside that one transaction), the academy and
+its files. Inside a sandbox no mail leaves (`RecipientGuard`), the recitation check uses the demo speech engine, and
+every panel page carries a banner; there are no payments, SMS or paid video in Rattil to switch off.
+
 ## Courses: pause and resume
 
 `EnrollmentApi::pause/resume/activate` are a lite version of the platform's: a pause (first and last day included,
