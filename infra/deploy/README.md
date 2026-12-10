@@ -9,8 +9,8 @@ Nothing here has been deployed yet. **No domain is bought and nothing is pushed*
 ## Before the first start
 
 1. A server (2 vCPU / 4 GB is enough to begin) with Docker and the compose plugin, ports 80 and 443 open.
-2. Two DNS names pointing at it, for example `office.rattilapp.com` (back office and API) and
-   `app.rattilapp.com` (portal). Caddy asks Let's Encrypt for both on first start.
+2. Two DNS names pointing at it, for example `office.rattil.progma.tech` (back office and API) and
+   `app.rattil.progma.tech` (portal). Caddy asks Let's Encrypt for both on first start.
 3. The code on the server (a clone of this repository).
 
 ## First start
@@ -33,6 +33,20 @@ docker compose -f docker-compose.prod.yml --env-file .env exec api php artisan t
 (or, for a demo server, `php artisan db:seed --force`, which builds the demo academy `demo` with
 `owner@demo.test / password`: never on a real academy's server). Set `PLATFORM_HOME_ACADEMY` to the academy's slug
 and restart, so `https://OFFICE_HOST/admin` opens it directly.
+
+## On a server whose nginx already holds ports 80 and 443
+
+This is how Rattil runs on `rattil.progma.tech` (with `office.` and `app.` under it). Caddy stays off and the
+API (8110), Reverb (8111) and the portal (3110) listen on the server's loopback only:
+
+```bash
+docker compose -p rattil -f docker-compose.prod.yml -f docker-compose.nginx.yml --env-file .env up -d --build
+cp nginx/rattil.conf /etc/nginx/sites-available/rattil && ln -sf ../sites-available/rattil /etc/nginx/sites-enabled/
+nginx -t && systemctl reload nginx
+certbot --nginx --redirect -d rattil.progma.tech -d office.rattil.progma.tech -d app.rattil.progma.tech
+```
+
+The landing page is static: copy `apps/landing/` to `/var/www/rattil-landing/`.
 
 ## Updating
 
