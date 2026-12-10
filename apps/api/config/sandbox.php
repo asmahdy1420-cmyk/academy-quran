@@ -11,6 +11,8 @@ return [
     'ttl_hours' => (int) env('SANDBOX_TTL_HOURS', 24),
     // New sandboxes a visitor's address may ask for in an hour.
     'rate_per_hour' => (int) env('SANDBOX_RATE_PER_HOUR', 3),
+    // Fresh one-click links (POST /api/v1/public/sandbox/enter) an address may ask for in an hour.
+    'enter_rate_per_hour' => (int) env('SANDBOX_ENTER_RATE_PER_HOUR', 120),
     // Sandboxes alive at once, beyond which new ones are refused until some expire.
     'max_live' => (int) env('SANDBOX_MAX_LIVE', 50),
     // Ready-made sandboxes kept waiting (seeding one takes seconds); 0 seeds each on request.

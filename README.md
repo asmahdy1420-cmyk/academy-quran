@@ -44,7 +44,7 @@ The app: see [apps/mobile/README.md](apps/mobile/README.md).
 ## Tests
 
 ```bash
-docker compose -p quran run --rm --no-deps -T api ./vendor/bin/pest          # API: 147 tests
+docker compose -p quran run --rm --no-deps -T api ./vendor/bin/pest          # API: 150 tests
 cd apps/web && npm test && npm run typecheck && npm run lint                    # portal: 111 tests
 cd apps/mobile && flutter analyze && flutter test                               # app: 76 tests
 ```

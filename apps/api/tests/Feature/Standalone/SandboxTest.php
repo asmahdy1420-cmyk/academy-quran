@@ -4,6 +4,7 @@ use App\Mail\RecipientGuard;
 use App\Sandbox\Actions\ClaimSandbox;
 use App\Sandbox\Actions\SeedSandbox;
 use App\Sandbox\Jobs\FillSandboxPool;
+use App\Sandbox\SandboxSignIn;
 use Carbon\CarbonImmutable;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Cache;
@@ -218,4 +219,78 @@ it('sends no mail from a sandbox, and still does from a real academy', function 
 
     app(TenantContext::class)->run(sandboxAcademy($sandbox)->toTenantRef(), fn () => expect(app(RecipientGuard::class)->handle($message()))->toBeFalse());
     app(TenantContext::class)->run($this->createAcademy(['slug' => 'noor']), fn () => expect(app(RecipientGuard::class)->handle($message()))->toBeNull());
+});
+
+/** The id of the sandbox's demo account for $role. */
+function sandboxUserId(array $sandbox, string $role): string
+{
+    $email = collect($sandbox['accounts'])->firstWhere('role', $role)['email'];
+
+    return app(TenantContext::class)->run(sandboxAcademy($sandbox)->toTenantRef(), fn () => (string) User::query()->where('email', $email)->value('id'));
+}
+
+it('gives each role its own one-click way in, and a fresh one for the access token', function () {
+    $sandbox = claimedSandbox();
+    expect($sandbox['token'])->toHaveLength(48)
+        ->and(sandboxAcademy($sandbox)->sandbox_token_hash)->toBe(hash('sha256', $sandbox['token']));
+
+    // The link in the answer: straight onto the role's own panel.
+    $this->get(collect($sandbox['accounts'])->firstWhere('role', 'teacher')['enter_url'])->assertRedirect("{$sandbox['urls']['base']}/teach");
+    expect((string) auth('web')->id())->toBe(sandboxUserId($sandbox, 'teacher'));
+
+    // Later, from the landing page: a fresh link for the guardian ends the teacher's session and signs the guardian in.
+    $url = $this->postJson('/api/v1/public/sandbox/enter', ['token' => $sandbox['token'], 'role' => 'guardian'])
+        ->assertOk()->assertHeader('Cache-Control', 'no-store, private')->json('data.enter_url');
+    $this->get($url)->assertRedirect("{$sandbox['urls']['base']}/my")->assertCookie(SandboxSignIn::COOKIE);
+    expect((string) auth('web')->id())->toBe(sandboxUserId($sandbox, 'guardian'));
+
+    $this->postJson('/api/v1/public/sandbox/enter', ['token' => 'not-the-token', 'role' => 'owner'])->assertNotFound()->assertJsonPath('code', 'sandbox-unknown');
+    $this->postJson('/api/v1/public/sandbox/enter', ['token' => $sandbox['token'], 'role' => 'root'])->assertUnprocessable();
+
+    Academy::query()->whereKey(sandboxAcademy($sandbox)->id)->update(['sandbox_last_access_at' => CarbonImmutable::now()->subHours(25)]);
+    $this->postJson('/api/v1/public/sandbox/enter', ['token' => $sandbox['token'], 'role' => 'owner'])->assertStatus(410)->assertJsonPath('code', 'sandbox-expired');
+});
+
+it('never signs in to another academy with a sandbox\'s link', function () {
+    $mine = claimedSandbox();
+    $theirs = claimedSandbox();
+    $link = collect($mine['accounts'])->firstWhere('role', 'owner')['enter_url'];
+
+    // The same signed path on the other sandbox's host: refused, nobody signed in.
+    $this->get(str_replace($mine['urls']['base'], $theirs['urls']['base'], $link))->assertRedirect("{$theirs['urls']['base']}/admin/login");
+    expect(auth('web')->check())->toBeFalse();
+});
+
+it('switches role in one click inside a sandbox, for whoever entered it, and nowhere else', function () {
+    $sandbox = claimedSandbox();
+    $base = $sandbox['urls']['base'];
+
+    // A stranger on the sandbox's host may not.
+    $this->post("{$base}/sandbox/switch/owner")->assertForbidden();
+
+    $this->get(collect($sandbox['accounts'])->firstWhere('role', 'guardian')['enter_url'])->assertRedirect("{$base}/my");
+    $this->get("{$base}/my")->assertOk()->assertSee(__('sandbox.switch'))->assertSee(route('sandbox.switch', ['role' => 'owner']), false);
+    // The wrong-account page offers the way straight in.
+    $this->get("{$base}/teach")->assertForbidden()->assertSee(__('sandbox.enter_as.teacher'));
+
+    $this->post("{$base}/sandbox/switch/owner")->assertRedirect("{$base}/admin");
+    expect((string) auth('web')->id())->toBe(sandboxUserId($sandbox, 'owner'));
+    $this->post("{$base}/sandbox/switch/student")->assertRedirect("{$base}/my");
+    expect((string) auth('web')->id())->toBe(sandboxUserId($sandbox, 'student'));
+    $this->post("{$base}/sandbox/switch/root")->assertForbidden();
+
+    // Signed out, the cookie from entering still lets the visitor straight in from the sign-in page.
+    auth('web')->logout();
+    $academyId = (string) sandboxAcademy($sandbox)->id;
+    $this->flushSession();
+    $this->withCookie(SandboxSignIn::COOKIE, $academyId)->get("{$base}/teach/login")->assertOk()->assertSee(__('sandbox.enter_as.teacher'));
+    $this->withCookie(SandboxSignIn::COOKIE, $academyId)->post("{$base}/sandbox/switch/teacher")->assertRedirect("{$base}/teach");
+
+    // Another sandbox's cookie, or a real academy: no switching.
+    $other = claimedSandbox();
+    auth('web')->logout();
+    $this->flushSession();
+    $this->withCookie(SandboxSignIn::COOKIE, $academyId)->post("{$other['urls']['base']}/sandbox/switch/owner")->assertForbidden();
+    $this->createAcademy(['slug' => 'noor']);
+    $this->withCookie(SandboxSignIn::COOKIE, $academyId)->post('http://noor.lms.test/sandbox/switch/owner')->assertForbidden();
 });

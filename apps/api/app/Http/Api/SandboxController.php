@@ -4,10 +4,14 @@ namespace App\Http\Api;
 
 use App\Sandbox\Actions\ClaimSandbox;
 use App\Sandbox\Sandboxes;
+use App\Sandbox\SandboxExpired;
+use App\Sandbox\SandboxSignIn;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Modules\Platform\Models\Academy;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -59,6 +63,41 @@ final class SandboxController
         Log::info('Sandbox handed out.', ['slug' => $sandbox['academy']['slug'], 'source' => $sandbox['source'], 'seconds' => round(microtime(true) - $started, 2)]);
 
         return response()->json(['data' => $sandbox], 201)->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * POST /api/v1/public/sandbox/enter {token, role}: a fresh one-click link into the visitor's sandbox as that role
+     * (the landing page asks on each click, so a link never goes stale). Refused for an unknown token (404) and an
+     * expired sandbox (410); sandbox.enter_rate_per_hour per address.
+     */
+    public function enter(Request $request, SandboxSignIn $signIn, Sandboxes $sandboxes): JsonResponse
+    {
+        $lang = $request->getPreferredLanguage(['ar', 'en']) ?? 'ar';
+        app()->setLocale($lang);
+        $key = 'sandbox:enter-link:'.sha1((string) $request->ip());
+        if (RateLimiter::tooManyAttempts($key, max(1, (int) config('sandbox.enter_rate_per_hour', 120)))) {
+            return $this->problem('sandbox-rate-limited', __('sandbox.api.busy', ['minutes' => (int) ceil(RateLimiter::availableIn($key) / 60)]), 429);
+        }
+        RateLimiter::hit($key, 3600);
+
+        $data = $request->validate([
+            'token' => ['required', 'string', 'max:200'],
+            'role' => ['required', 'in:'.implode(',', SandboxSignIn::roles())],
+        ]);
+        $academy = Academy::query()->where('is_sandbox', true)->whereNotNull('sandbox_claimed_at')
+            ->where('sandbox_token_hash', ClaimSandbox::hash($data['token']))->first();
+        if ($academy === null) {
+            return $this->problem('sandbox-unknown', __('sandbox.api.unknown'), 404);
+        }
+        $state = $sandboxes->state((string) $academy->id, fresh: true);
+        if ($state === null || $state->expired()) {
+            throw new SandboxExpired;
+        }
+
+        return response()->json(['data' => [
+            'enter_url' => $signIn->enterUrl($academy, $data['role']),
+            'expires_at' => CarbonImmutable::now()->addHours(Sandboxes::ttlHours())->toIso8601ZuluString(),
+        ]])->header('Cache-Control', 'no-store');
     }
 
     private function problem(string $code, string $detail, int $status): JsonResponse

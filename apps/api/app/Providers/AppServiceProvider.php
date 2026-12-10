@@ -48,8 +48,12 @@ class AppServiceProvider extends ServiceProvider
         // Self-serve sandboxes (App\Sandbox): made from the landing page with no academy yet; entered on the sandbox's own host.
         Route::prefix('api/v1/public')->middleware('api')->group(function () {
             Route::post('sandbox', [SandboxController::class, 'store'])->name('sandbox.create');
+            Route::post('sandbox/enter', [SandboxController::class, 'enter'])->name('sandbox.enter-link');
         });
-        Route::middleware(['web', 'tenant'])->get('sandbox/enter', SandboxEnterController::class)->name('sandbox.enter');
+        Route::middleware(['web', 'tenant'])->group(function () {
+            Route::get('sandbox/enter', [SandboxEnterController::class, 'enter'])->name('sandbox.enter');
+            Route::post('sandbox/switch/{role}', [SandboxEnterController::class, 'switch'])->name('sandbox.switch');
+        });
 
         // Catch lazy loading, silently discarded attributes and missing attributes in dev and tests.
         Model::shouldBeStrict(! $this->app->isProduction());

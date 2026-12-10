@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri+Quran&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
   <!-- Where "Try it yourself" asks for a sandbox. Empty: http://localhost:8100 on localhost, else the office host. -->
   <meta name="rattil-api" content="">
   <script>
@@ -36,7 +36,7 @@
     </nav>
     <div class="nav-actions">
       <button class="lang" id="lang-toggle" type="button" aria-label="Language">English</button>
-      <button class="btn btn-accent btn-sm" type="button" data-sandbox-open data-i18n="nav.sandbox">جرّب بنفسك</button>
+      <a class="btn btn-accent btn-sm" href="#try" data-i18n="nav.sandbox">جرّب بنفسك</a>
       <a class="btn btn-primary btn-sm demo-link" href="#demo" data-i18n="nav.demo">اطلب عرضًا</a>
     </div>
   </div>
@@ -51,7 +51,7 @@
       <h1 data-i18n-html="hero.title">حفظ كل طالب<br>في <em>صفحة واحدة</em>.</h1>
       <p class="lead" data-i18n="hero.lead">رتّل يتابع مع المعلم ما حفظه كل طالب وما يراجعه اليوم، ويضع المصحف أمام الاثنين في الحصة، ويسجّل الأخطاء في دفتر يعود إليه الطالب، ويرتّب المناهج والاختبارات والشهادات. والأسرة ترى ذلك كله من التطبيق.</p>
       <div class="hero-actions">
-        <button class="btn btn-accent" type="button" data-sandbox-open data-i18n="hero.sandbox">جرّب بنفسك الآن</button>
+        <a class="btn btn-accent" href="#try" data-i18n="hero.sandbox">جرّب بنفسك الآن</a>
         <a class="btn btn-ghost demo-link" href="#demo" data-i18n="hero.cta">اطلب عرضًا تجريبيًا</a>
       </div>
       <ul class="hero-points">
@@ -153,16 +153,81 @@
 
 <section id="try" class="section tint">
   <div class="container">
-    <div class="sandbox-card">
-      <div>
+    <div class="sandbox-box" id="sandbox">
+      <div class="sandbox-step" data-step="form">
         <p class="eyebrow" data-i18n="sb.eyebrow">أكاديمية تجريبية خاصة بك</p>
         <h2 data-i18n="sb.title">جرّب رتّل بنفسك، على أكاديمية لك وحدك</h2>
-        <p data-i18n="sb.lead">في ثوانٍ تحصل على أكاديمية كاملة ببيانات تجريبية: معلمون وطلاب وحصص وخرائط حفظ وشهادات، وحساب لكل دور بكلمة مرور خاصة بك. تُحذف بعد ٢٤ ساعة من آخر دخول.</p>
+        <p class="lead-sm" data-i18n="sb.lead">في ثوانٍ تحصل على أكاديمية كاملة ببيانات تجريبية: معلمون وطلاب وحصص وخرائط حفظ وشهادات، وتدخل بضغطة واحدة كإدارة الأكاديمية أو كمعلم أو كولي أمر أو كطالب. لا يُرسل منها أي بريد ولا رسالة.</p>
+        <p class="notice" data-field="notice" hidden></p>
+        <form class="sandbox-form">
+          <label><span data-i18n="sb.m.name">اسمك (اختياري)</span><input name="name" maxlength="80" autocomplete="name"></label>
+          <label><span data-i18n="sb.m.email">بريدك (اختياري، لنتواصل معك إن أردت)</span><input name="email" type="email" maxlength="120" autocomplete="email" dir="ltr"></label>
+          <!-- Left empty by people; scripts fill it. -->
+          <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+          <button class="btn btn-accent" type="submit" data-i18n="sb.open">أنشئ أكاديميتي التجريبية</button>
+        </form>
+        <p class="rule" data-i18n="sb.m.rule">تُحذف الأكاديمية التجريبية وكل بياناتها بعد ٢٤ ساعة من آخر دخول إليها.</p>
       </div>
-      <button class="btn btn-accent" type="button" data-sandbox-open data-i18n="sb.open">أنشئ أكاديميتي التجريبية</button>
+
+      <div class="sandbox-step" data-step="loading" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <p data-i18n="sb.m.loading">نجهّز أكاديميتك… لحظات.</p>
+      </div>
+
+      <div class="sandbox-step" data-step="done" hidden>
+        <div class="done-head">
+          <div>
+            <p class="eyebrow" data-i18n="sb.eyebrow">أكاديمية تجريبية خاصة بك</p>
+            <h2 data-i18n="sb.m.ready">أكاديميتك التجريبية جاهزة</h2>
+            <p class="lead-sm" data-i18n="sb.m.pick">اختر الدور الذي تريد تجربته، وادخل بضغطة واحدة في لسان جديد. تبقى هذه الصفحة كما هي لتنتقل بين الأدوار.</p>
+          </div>
+          <button type="button" class="link-btn" data-sandbox-reset data-i18n="sb.new">أنشئ أكاديمية جديدة</button>
+        </div>
+        <p class="notice" data-field="enter-error" hidden></p>
+        <div class="accounts">
+          <div class="account" data-role="owner">
+            <h3 data-i18n="sb.r.owner">إدارة الأكاديمية</h3>
+            <p data-i18n="sb.d.owner">الطلاب والمعلمون والحصص والحلقات، وتقدّم كل طالب في الحفظ، والمناهج والاختبارات والشهادات.</p>
+            <button type="button" class="btn btn-accent" data-enter="owner" data-i18n="sb.e.owner">ادخل كإدارة الأكاديمية</button>
+            <div class="creds"><div class="cred-row"><span data-i18n="sb.email">البريد</span><code dir="ltr" data-field="email"></code><button type="button" class="copy" data-copy="email" data-i18n="sb.copy">نسخ</button></div><div class="cred-row"><span data-i18n="sb.password">كلمة المرور</span><code dir="ltr" data-field="password"></code><button type="button" class="copy" data-copy="password" data-i18n="sb.copy">نسخ</button></div></div>
+          </div>
+          <div class="account" data-role="teacher">
+            <h3 data-i18n="sb.r.teacher">المعلم</h3>
+            <p data-i18n="sb.d.teacher">حصص اليوم وورد كل طالب، والمصحف المشترك في الحصة، وتقرير الحصة والواجبات.</p>
+            <button type="button" class="btn btn-accent" data-enter="teacher" data-i18n="sb.e.teacher">ادخل كمعلم</button>
+            <div class="creds"><div class="cred-row"><span data-i18n="sb.email">البريد</span><code dir="ltr" data-field="email"></code><button type="button" class="copy" data-copy="email" data-i18n="sb.copy">نسخ</button></div><div class="cred-row"><span data-i18n="sb.password">كلمة المرور</span><code dir="ltr" data-field="password"></code><button type="button" class="copy" data-copy="password" data-i18n="sb.copy">نسخ</button></div></div>
+          </div>
+          <div class="account" data-role="guardian">
+            <h3 data-i18n="sb.r.guardian">ولي الأمر</h3>
+            <p data-i18n="sb.d.guardian">خريطة حفظ الأبناء، ودفتر الأخطاء، وتقارير الحصص، والاختبارات والشهادات.</p>
+            <button type="button" class="btn btn-accent" data-enter="guardian" data-i18n="sb.e.guardian">ادخل كولي أمر</button>
+            <div class="creds"><div class="cred-row"><span data-i18n="sb.email">البريد</span><code dir="ltr" data-field="email"></code><button type="button" class="copy" data-copy="email" data-i18n="sb.copy">نسخ</button></div><div class="cred-row"><span data-i18n="sb.password">كلمة المرور</span><code dir="ltr" data-field="password"></code><button type="button" class="copy" data-copy="password" data-i18n="sb.copy">نسخ</button></div></div>
+          </div>
+          <div class="account" data-role="student">
+            <h3 data-i18n="sb.r.student">الطالب</h3>
+            <p data-i18n="sb.d.student">ورد اليوم والمراجعة اليومية، والمصحف ودفتر أخطائه، والواجبات.</p>
+            <button type="button" class="btn btn-accent" data-enter="student" data-i18n="sb.e.student">ادخل كطالب</button>
+            <div class="creds"><div class="cred-row"><span data-i18n="sb.email">البريد</span><code dir="ltr" data-field="email"></code><button type="button" class="copy" data-copy="email" data-i18n="sb.copy">نسخ</button></div><div class="cred-row"><span data-i18n="sb.password">كلمة المرور</span><code dir="ltr" data-field="password"></code><button type="button" class="copy" data-copy="password" data-i18n="sb.copy">نسخ</button></div></div>
+          </div>
+        </div>
+        <p class="rule" data-i18n="sb.m.rule2">حساب تجريبي: تُحذف الأكاديمية وكل بياناتها بعد ٢٤ ساعة من آخر دخول، وكل دخول يمدّ المهلة ٢٤ ساعة أخرى.</p>
+      </div>
+
+      <div class="sandbox-step" data-step="error" hidden>
+        <h2 data-i18n="sb.m.failed">تعذّر إنشاء الأكاديمية</h2>
+        <p class="lead-sm" data-field="error"></p>
+        <button class="btn btn-ghost" type="button" data-sandbox-retry data-i18n="sb.m.retry">حاول مرة أخرى</button>
+      </div>
+
+      <!-- Words the script shows, kept here so they switch language with the page. -->
+      <div hidden>
+        <span data-i18n="sb.copied">نُسخ</span>
+        <span data-i18n="sb.err.network">تعذّر الاتصال بالخادم. تحقّق من الاتصال وحاول مرة أخرى.</span>
+        <span data-i18n="sb.err.gone">انتهت مدة أكاديميتك التجريبية السابقة وحُذفت. أنشئ أكاديمية جديدة.</span>
+      </div>
     </div>
 
-    <p class="eyebrow" data-i18n="try.eyebrow">نسخة تجريبية مفتوحة</p>
+    <p class="eyebrow shared-eyebrow" data-i18n="try.eyebrow">نسخة تجريبية مفتوحة</p>
     <h2 class="section-title" data-i18n="try.title">ادخل وجرّب رتّل بنفسك</h2>
     <p class="section-lead" data-i18n="try.lead">أكاديمية تجريبية ببيانات وهمية: اختر دورًا وادخل بالحساب المكتوب تحته. كلمة المرور لكل الحسابات: password</p>
     <div class="try-grid">
@@ -200,71 +265,6 @@
 
 </main>
 
-<dialog id="sandbox" class="sandbox" aria-labelledby="sb-heading">
-  <button class="sandbox-close" type="button" data-sandbox-close aria-label="Close">×</button>
-
-  <form class="sandbox-step" data-step="form" method="dialog">
-    <h2 id="sb-heading" data-i18n="sb.m.title">أكاديميتك التجريبية</h2>
-    <p class="muted" data-i18n="sb.m.lead">نجهّز لك أكاديمية كاملة ببيانات تجريبية، وحسابًا لكل دور. لا يُرسل أي بريد ولا رسالة من داخلها.</p>
-    <label><span data-i18n="sb.m.name">اسمك (اختياري)</span><input name="name" maxlength="80" autocomplete="name"></label>
-    <label><span data-i18n="sb.m.email">بريدك (اختياري، لنتواصل معك إن أردت)</span><input name="email" type="email" maxlength="120" autocomplete="email" dir="ltr"></label>
-    <!-- Left empty by people; scripts fill it. -->
-    <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-    <p class="rule" data-i18n="sb.m.rule">تُحذف الأكاديمية التجريبية وكل بياناتها بعد ٢٤ ساعة من آخر دخول إليها.</p>
-    <button class="btn btn-accent" type="submit" data-i18n="sb.m.start">أنشئ الأكاديمية</button>
-  </form>
-
-  <div class="sandbox-step" data-step="loading" hidden>
-    <div class="spinner" aria-hidden="true"></div>
-    <p data-i18n="sb.m.loading">نجهّز أكاديميتك… لحظات.</p>
-  </div>
-
-  <div class="sandbox-step" data-step="done" hidden>
-    <h2 data-i18n="sb.m.ready">أكاديميتك جاهزة</h2>
-    <p class="muted" data-i18n="sb.m.keep">احفظ هذه الحسابات: لن تظهر مرة أخرى.</p>
-    <div class="accounts">
-      <div class="account" data-role="owner">
-        <h3 data-i18n="sb.r.owner">إدارة الأكاديمية</h3>
-        <div class="cred-row"><span data-i18n="sb.email">البريد</span><code dir="ltr" data-field="email"></code><button type="button" class="copy" data-copy="email" data-i18n="sb.copy">نسخ</button></div>
-        <div class="cred-row"><span data-i18n="sb.password">كلمة المرور</span><code dir="ltr" data-field="password"></code><button type="button" class="copy" data-copy="password" data-i18n="sb.copy">نسخ</button></div>
-        <a class="login" target="_blank" rel="noopener" data-field="login" data-i18n="sb.login">صفحة الدخول</a>
-      </div>
-      <div class="account" data-role="teacher">
-        <h3 data-i18n="sb.r.teacher">المعلم</h3>
-        <div class="cred-row"><span data-i18n="sb.email">البريد</span><code dir="ltr" data-field="email"></code><button type="button" class="copy" data-copy="email" data-i18n="sb.copy">نسخ</button></div>
-        <div class="cred-row"><span data-i18n="sb.password">كلمة المرور</span><code dir="ltr" data-field="password"></code><button type="button" class="copy" data-copy="password" data-i18n="sb.copy">نسخ</button></div>
-        <a class="login" target="_blank" rel="noopener" data-field="login" data-i18n="sb.login">صفحة الدخول</a>
-      </div>
-      <div class="account" data-role="guardian">
-        <h3 data-i18n="sb.r.guardian">ولي الأمر</h3>
-        <div class="cred-row"><span data-i18n="sb.email">البريد</span><code dir="ltr" data-field="email"></code><button type="button" class="copy" data-copy="email" data-i18n="sb.copy">نسخ</button></div>
-        <div class="cred-row"><span data-i18n="sb.password">كلمة المرور</span><code dir="ltr" data-field="password"></code><button type="button" class="copy" data-copy="password" data-i18n="sb.copy">نسخ</button></div>
-        <a class="login" target="_blank" rel="noopener" data-field="login" data-i18n="sb.login">صفحة الدخول</a>
-      </div>
-      <div class="account" data-role="student">
-        <h3 data-i18n="sb.r.student">الطالب</h3>
-        <div class="cred-row"><span data-i18n="sb.email">البريد</span><code dir="ltr" data-field="email"></code><button type="button" class="copy" data-copy="email" data-i18n="sb.copy">نسخ</button></div>
-        <div class="cred-row"><span data-i18n="sb.password">كلمة المرور</span><code dir="ltr" data-field="password"></code><button type="button" class="copy" data-copy="password" data-i18n="sb.copy">نسخ</button></div>
-        <a class="login" target="_blank" rel="noopener" data-field="login" data-i18n="sb.login">صفحة الدخول</a>
-      </div>
-    </div>
-    <p class="rule" data-i18n="sb.m.rule2">حساب تجريبي: تُحذف الأكاديمية وكل بياناتها بعد ٢٤ ساعة من آخر دخول، وكل دخول يمدّ المهلة ٢٤ ساعة أخرى.</p>
-    <a class="btn btn-accent" data-field="enter" target="_blank" rel="noopener" data-i18n="sb.m.enter">ادخل الآن</a>
-  </div>
-
-  <div class="sandbox-step" data-step="error" hidden>
-    <h2 data-i18n="sb.m.failed">تعذّر إنشاء الأكاديمية</h2>
-    <p class="muted" data-field="error"></p>
-    <button class="btn btn-ghost" type="button" data-sandbox-retry data-i18n="sb.m.retry">حاول مرة أخرى</button>
-  </div>
-
-  <!-- Words the script shows, kept here so they switch language with the page. -->
-  <div hidden>
-    <span data-i18n="sb.copied">نُسخ</span>
-    <span data-i18n="sb.err.network">تعذّر الاتصال بالخادم. تحقّق من الاتصال وحاول مرة أخرى.</span>
-  </div>
-</dialog>
-
 <footer class="footer">
   <div class="container foot-row">
     <div class="brand small">
@@ -276,7 +276,7 @@
   </div>
 </footer>
 
-<script src="i18n.js?v=3"></script>
-<script src="sandbox.js?v=1"></script>
+<script src="i18n.js?v=4"></script>
+<script src="sandbox.js?v=2"></script>
 </body>
 </html>
