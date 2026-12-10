@@ -7,19 +7,29 @@
         $mine = strstr((string) auth('web')->user()?->email, '@', true);
         $current = array_search($mine, \Database\Seeders\DemoAcademySeeder::ROLES, true);
     @endphp
-    <div role="status" style="position: relative; z-index: 60; display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; justify-content: center; padding: .4rem 1rem; background: #fef3c7; color: #78350f; border-bottom: 1px solid #fcd34d; font-size: .85rem; line-height: 1.4; text-align: center;">
+    <style>
+        .sb-bar { position: relative; z-index: 60; display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; justify-content: center; padding: .45rem 1rem; font-size: .85rem; line-height: 1.4; text-align: center; color: white; background: linear-gradient(90deg, var(--primary-800, #11585c), var(--primary-600, #1d8a8f)); box-shadow: inset 0 -1px 0 rgb(255 255 255 / .12); }
+        .sb-bar form { display: inline; margin: 0; }
+        .sb-roles { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+        .sb-role { font: inherit; font-weight: 600; cursor: pointer; border-radius: 999px; padding: .1rem .7rem; color: white; background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .35); transition: background-color .15s; }
+        .sb-role:hover:not(:disabled) { background: rgb(255 255 255 / .22); }
+        .sb-role:disabled { cursor: default; color: #12262C; background: #F2C46D; border-color: #F2C46D; }
+        .sb-new { color: #F7D896; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+        .sb-bar :focus-visible { outline: 2px solid #F2C46D; outline-offset: 2px; }
+    </style>
+    <div role="status" class="sb-bar">
         <span>{{ __('sandbox.banner', ['hours' => \App\Sandbox\Sandboxes::hoursLabel()]) }}</span>
         @if ($switches !== [])
-            <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem;">
+            <span class="sb-roles">
                 <strong>{{ __('sandbox.switch') }}</strong>
                 @foreach ($switches as $role => $action)
-                    <form method="post" action="{{ $action }}" style="display: inline; margin: 0;">
+                    <form method="post" action="{{ $action }}">
                         @csrf
-                        <button type="submit" @disabled($role === $current) style="font: inherit; font-weight: 600; cursor: pointer; border: 1px solid #f59e0b; border-radius: 999px; padding: .05rem .6rem; background: {{ $role === $current ? '#78350f' : '#fffbeb' }}; color: {{ $role === $current ? '#fffbeb' : '#78350f' }};">{{ __('sandbox.roles.'.$role) }}</button>
+                        <button type="submit" class="sb-role" @disabled($role === $current)>{{ __('sandbox.roles.'.$role) }}</button>
                     </form>
                 @endforeach
             </span>
         @endif
-        <a href="{{ config('sandbox.landing_url') }}" target="_blank" rel="noopener" style="color: inherit; font-weight: 600; text-decoration: underline;">{{ __('sandbox.banner_new') }}</a>
+        <a class="sb-new" href="{{ config('sandbox.landing_url') }}" target="_blank" rel="noopener">{{ __('sandbox.banner_new') }}</a>
     </div>
 @endif

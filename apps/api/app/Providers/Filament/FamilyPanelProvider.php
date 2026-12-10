@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Brand;
 use App\Filament\Family\FamilyHome;
 use App\Filament\Family\FamilyPlugin;
 use App\Http\Middleware\AuthenticateForPanel;
@@ -12,7 +13,6 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -36,9 +36,9 @@ final class FamilyPanelProvider extends PanelProvider
         return $panel
             ->id('family')
             ->path('my')
-            // Rattil brand: deep teal, with green for success.
-            ->colors(['primary' => Color::hex('#176E73'), 'success' => Color::hex('#158566'), 'gray' => Color::Slate])
-            ->font('Cairo')
+            // Rattil's look (App\Filament\Brand): teal, emerald, a warm gold, teal-tinted greys.
+            ->colors(Brand::colors())
+            ->font(Brand::FONT)
             ->login()
             ->spa()
             ->topNavigation()

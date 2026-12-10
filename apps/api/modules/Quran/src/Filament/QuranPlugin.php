@@ -14,6 +14,7 @@ use Modules\Quran\Filament\Pages\QuranProgramBuilder;
 use Modules\Quran\Filament\Pages\QuranPrograms;
 use Modules\Quran\Filament\Pages\QuranSettingsPage;
 use Modules\Quran\Filament\Pages\QuranStudents;
+use Modules\Quran\Filament\Widgets\QuranBoardWidget;
 
 /** The Quran in the academy back office (its own menu group, gone while the plan leaves the Quran out): its home, the students and their plans, the hifz board and a student's hifz, the programs and their builder, exams and their results, certificates, the settings. */
 final class QuranPlugin implements Plugin
@@ -33,7 +34,7 @@ final class QuranPlugin implements Plugin
         $panel->pages([
             QuranHomePage::class, QuranStudents::class, HifzOverview::class, HifzStudent::class, QuranPrograms::class, QuranProgramBuilder::class,
             QuranExams::class, QuranExamResult::class, QuranCertificates::class, QuranSettingsPage::class,
-        ]);
+        ])->widgets([QuranBoardWidget::class]);
     }
 
     public function boot(Panel $panel): void {}

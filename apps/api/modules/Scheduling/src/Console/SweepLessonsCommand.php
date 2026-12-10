@@ -16,9 +16,11 @@ final class SweepLessonsCommand extends Command
 
     public function handle(TenantContext $tenants): int
     {
-        // A sandbox still in the pool is skipped: it may be being filled, its lessons held one by one (DemoAcademySeeder).
+        // A sandbox still in the pool is skipped: it may be being filled, its lessons held one by one (DemoAcademySeeder);
+        // so is any academy the demo is being filled into (the fixed demo, rebuilt on deploy), until it is done.
         $academies = Academy::query()->where('status', 'active')
-            ->where(fn ($q) => $q->where('is_sandbox', false)->orWhereNotNull('sandbox_claimed_at'))->get();
+            ->where(fn ($q) => $q->where('is_sandbox', false)->orWhereNotNull('sandbox_claimed_at'))
+            ->whereRaw("coalesce(settings->>'demo_filling', '') = ''")->get();
         foreach ($academies as $academy) {
             $tenants->run($academy->toTenantRef(), fn () => app(ApplyAttendanceDeadlines::class)->handle());
         }

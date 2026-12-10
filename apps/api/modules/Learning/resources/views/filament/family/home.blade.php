@@ -4,7 +4,7 @@
 @endphp
 <x-filament-widgets::widget>
     @include('learning::filament.family.styles')
-    <div class="lf-facts">
+    <div class="lf-facts lf-facts-cards">
         <a class="lf-fact lms-lift" href="{{ \Modules\Learning\Filament\Family\FamilyHomework::getUrl() }}" style="text-decoration: none; color: inherit">
             <small>{{ __($l.'homework') }}</small>
             <strong>{{ $d['homework'] > 0 ? trans_choice($l.'homework_open', $d['homework'], ['n' => $d['homework']]) : __($l.'homework_none') }}</strong>

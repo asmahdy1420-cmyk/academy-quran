@@ -304,7 +304,7 @@ it('fills the whole product: written reports, homework in each state, and the fa
     // Reports written on every lesson held but each teacher's last; homework marked, handed in, and to do.
     $reports = $by('session_reports', 'status');
     expect($reports['submitted'] ?? 0)->toBeGreaterThan(20)->and($reports['due'] ?? 0)->toBeGreaterThan(0)
-        ->and(array_keys($by('homework', 'status')))->toEqualCanonicalizing(['assigned', 'submitted', 'reviewed']);
+        ->and(array_keys($by('homework', 'status')))->toEqualCanonicalizing(['assigned', 'submitted', 'reviewed', 'missed']);
 
     // The guardian's home: the next lessons, homework to do and the last report; the reports and homework pages too.
     $base = $sandbox['urls']['base'];
@@ -313,6 +313,46 @@ it('fills the whole product: written reports, homework in each state, and the fa
         ->assertDontSee(__('family.next.none'))->assertDontSee(__('learning::family.home.no_report'))->assertDontSee(__('learning::family.home.homework_none'));
     $this->get("{$base}/my/reports")->assertOk()->assertDontSee(__('learning::family.reports.none'));
     $this->get("{$base}/my/homework")->assertOk()->assertSee('تسميع المقطع الجديد');
+});
+
+it('gives every role\'s pages real data: no empty section in a fresh sandbox', function () {
+    $sandbox = claimedSandbox();
+    $academy = sandboxAcademy($sandbox);
+    $in = fn (callable $fn) => app(TenantContext::class)->run($academy->toTenantRef(), $fn);
+
+    // The data behind the pages: a lesson today, absences with their notes, an exam booked, a learner behind his plan,
+    // and marks in every hifz learner's notebook.
+    expect($in(fn () => DB::table('sessions')->whereDate('starts_at', CarbonImmutable::now('Africa/Cairo')->toDateString())->count()))->toBeGreaterThan(0)
+        ->and($in(fn () => DB::table('session_reports')->where('kind', 'absence')->count()))->toBeGreaterThan(0)
+        ->and($in(fn () => DB::table('quran_exams')->where('status', 'booked')->count()))->toBeGreaterThan(0)
+        ->and($in(fn () => DB::table('quran_exams')->where('status', 'passed')->count()))->toBeGreaterThan(0)
+        ->and($in(fn () => DB::table('quran_certificates')->count()))->toBeGreaterThan(0);
+    $learners = $in(fn () => DB::table('hifz_pages')->distinct()->pluck('student_id')->all());
+    $marked = $in(fn () => DB::table('recitation_mistakes')->distinct()->pluck('student_id')->all());
+    expect($learners)->not->toBeEmpty()->and(array_diff($learners, $marked))->toBe([]);
+
+    $base = $sandbox['urls']['base'];
+    $enter = function (string $role) use ($sandbox) {
+        app('auth')->forgetGuards();
+        $this->get(collect($sandbox['accounts'])->firstWhere('role', $role)['enter_url'])->assertRedirect();
+    };
+
+    // The office: its home is the academy's overview, with the Quran board under it, and nothing waits empty.
+    $enter('owner');
+    $this->get("{$base}/admin")->assertOk()->assertSee(__('academy.overview.title'))
+        ->assertDontSee(__('quran::screens.home.behind.none'))->assertDontSee(__('academy.students.empty'));
+    $this->get("{$base}/admin/quran/exams?tab=booked")->assertOk();
+
+    // The teacher's day: today's lessons and the students' progress.
+    $enter('teacher');
+    $this->get("{$base}/teach")->assertOk()->assertSee(__('academy.teacher_home.title'))->assertDontSee(__('academy.my_lessons.empty'));
+
+    // The family home, for the guardian and for the student: no greeting-only heading, only cards with data.
+    foreach (['guardian', 'student'] as $role) {
+        $enter($role);
+        $this->get("{$base}/my")->assertOk()->assertSee(__('family.next.title'))->assertDontSee(__('family.next.none'))
+            ->assertDontSee(__('learning::family.home.homework_none'));
+    }
 });
 
 it('leaves a sandbox still in the pool to its seeding when sweeping lessons', function () {

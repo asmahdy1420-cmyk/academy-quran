@@ -327,4 +327,24 @@
     @keyframes lms-zone-ping { 0% { opacity: .7; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(2.4); } }
     @keyframes lms-zone-out { to { opacity: 0; transform: translateY(10px) scale(.94); } }
     @keyframes lms-zone-card { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+
+    /* ── Reading comfort, both modes (the panels' greys come with a little of the brand's teal: App\Filament\Brand) ── */
+    .fi-header-heading { font-weight: 800; letter-spacing: 0; }
+    .fi-header-subheading { color: var(--gray-600); }
+    .dark .fi-header-subheading { color: var(--gray-300); }
+    .fi-section, .fi-ta-ctn { border-radius: 1rem; }
+    .dark .fi-section, .dark .fi-ta-ctn { background-color: var(--gray-900); box-shadow: 0 0 0 1px rgb(255 255 255 / .08); }
+    .fi-ta-header-cell { background-color: color-mix(in oklab, var(--primary-50) 55%, transparent); }
+    .dark .fi-ta-header-cell { background-color: rgb(255 255 255 / .035); }
+    .fi-ta-header-cell-label { font-weight: 700; color: var(--gray-700); }
+    .dark .fi-ta-header-cell-label { color: var(--gray-200); }
+    .dark .fi-ta-text-item-label, .dark .fi-ta-text { color: var(--gray-100); }
+    .dark .fi-ta-text-description, .dark .fi-ta-empty-state-description { color: var(--gray-300); }
+    .fi-ta-row:hover { background-color: color-mix(in oklab, var(--primary-50) 65%, transparent); }
+    .dark .fi-ta-row:hover { background-color: rgb(255 255 255 / .035); }
+    .dark .fi-sidebar-item-label, .dark .fi-topbar-item-label { color: var(--gray-200); }
+    .dark .fi-sidebar-group-label { color: var(--gray-300); }
+    .dark .fi-topbar-item.fi-active .fi-topbar-item-label { color: var(--primary-300); }
+    .fi-badge { border-radius: 999px; font-weight: 600; }
+    .dark .fi-input-wrp { background-color: rgb(255 255 255 / .04); }
 </style>

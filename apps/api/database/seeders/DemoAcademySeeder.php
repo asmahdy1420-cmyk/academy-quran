@@ -58,6 +58,9 @@ final class DemoAcademySeeder extends Seeder
 
     public const PASSWORD = 'password';
 
+    /** This demo's version: the fixed demo made with an older one is made again (DemoCatchUpSeeder). */
+    public const VERSION = 2;
+
     /** The accounts a visitor is handed, one for each area: the office, a teacher, a guardian, a student. */
     public const ROLES = ['owner' => 'owner', 'teacher' => 'nour', 'guardian' => 'yousef.guardian', 'student' => 'yousef'];
 
@@ -91,6 +94,12 @@ final class DemoAcademySeeder extends Seeder
         'تقدّم واضح هذا الأسبوع. استمر على ورد المراجعة اليومي.',
         'ممتاز! أتقنت المقطع كاملًا دون أخطاء.',
     ];
+
+    /** What a teacher writes when the learner did not come. */
+    private const ABSENCE = 'غاب الطالب عن الحصة دون إشعار مسبق، وتواصلنا مع ولي الأمر للاطمئنان.';
+
+    /** Who missed a lesson, and which of theirs (counted from 1): the rest came every time. */
+    private const ABSENT = ['fahd' => 3, 'layan' => 2];
 
     /** Where the accounts of the academy being filled end. */
     private string $domain = self::DOMAIN;
@@ -134,6 +143,8 @@ final class DemoAcademySeeder extends Seeder
         $this->passwords = $passwords;
         $this->others = $others;
         $this->setContainer(app());
+        // Marked while filling, so lessons:sweep leaves its lessons to held() (SweepLessonsCommand).
+        $academy->forceFill(['settings' => ['demo_filling' => true] + ($academy->settings ?? [])])->save();
 
         $before = config('demo.email_domain');
         config(['demo.email_domain' => $domain]);
@@ -142,6 +153,18 @@ final class DemoAcademySeeder extends Seeder
         } finally {
             config(['demo.email_domain' => $before ?? self::DOMAIN]);
         }
+        $settings = ['demo_version' => self::VERSION] + ($academy->settings ?? []);
+        unset($settings['demo_filling']);
+        $academy->forceFill(['settings' => $settings])->save();
+    }
+
+    /** The fixed demo ("demo"): every account at demo.test, every password "password". */
+    public function fixedDemo(): Academy
+    {
+        $academy = self::createAcademy(['slug' => 'demo', 'name_ar' => 'أكاديمية النور للقرآن', 'name_en' => 'Al-Noor Quran Academy']);
+        $this->fill($academy);
+
+        return $academy;
     }
 
     public function run(): void
@@ -173,9 +196,13 @@ final class DemoAcademySeeder extends Seeder
                     app(PeopleApi::class)->linkGuardian($guardian->id, $student->id, askConsent: false);
                 }
                 $times = array_map(fn (int $day) => ['weekday' => $day, 'start' => '17:00'], $days);
-                // Today's lesson, for the teacher's "today" and the class page: Yousef's at the next hour.
-                if ($key === 'yousef' && ! in_array($now->setTimezone('Africa/Cairo')->dayOfWeekIso, $days, true)) {
-                    $times[] = ['weekday' => $now->setTimezone('Africa/Cairo')->dayOfWeekIso, 'start' => $now->setTimezone('Africa/Cairo')->addHour()->format('H:00')];
+                // A lesson still to come today, for the teacher's "today" and the class page: Yousef's at the next
+                // hour on a day without his; on his day once his lesson has begun, Hamza's.
+                $cairo = $now->setTimezone('Africa/Cairo');
+                $next = ['weekday' => $cairo->dayOfWeekIso, 'start' => $cairo->addHour()->format('H:00')];
+                $yousefToday = in_array($cairo->dayOfWeekIso, self::LEARNERS['yousef'][4], true);
+                if ($cairo->hour < 23 && (($key === 'yousef' && ! $yousefToday) || ($key === 'hamza' && $yousefToday && $cairo->hour >= 17))) {
+                    $times[] = $next;
                 }
                 app(EnrollStudent::class)->weekly($student->id, $subject->id, $teachers[$teacher]->id, $times, 6, 30, $start, $owner->id, $program->id);
             }
@@ -214,7 +241,7 @@ final class DemoAcademySeeder extends Seeder
         if (SessionReport::query()->whereIn('status', ['submitted', 'reviewed'])->exists()) {
             return;
         }
-        $due = SessionReport::query()->where('status', 'due')->where('kind', 'lesson')->orderBy('session_starts_at')->get();
+        $due = SessionReport::query()->where('status', 'due')->orderBy('session_starts_at')->get();
         $last = $due->groupBy('teacher_id')->map(fn ($reports) => $reports->last()->session_id);
         $toWrite = $due->reject(fn (SessionReport $r) => $r->session_id === $last[$r->teacher_id])->groupBy('student_id');
         $lessons = [];
@@ -225,8 +252,14 @@ final class DemoAcademySeeder extends Seeder
                     $nodes = $lessons[$report->enrollment_id] ??= $this->lessonsOf($report->enrollment_id);
                     $written = CarbonImmutable::parse($report->session_starts_at)->addHours(2);
                     CarbonImmutable::setTestNow($written->min($now));
-                    // The last three bring homework: the oldest marked, then one handed in, then one to do.
+                    if ($report->kind === 'absence') {
+                        app(SubmitSessionReport::class)->handle($report, $report->teacher_id, ['absence_note' => self::ABSENCE]);
+
+                        continue;
+                    }
+                    // The last four bring homework: one never handed in, one marked, one handed in, and one to do.
                     $homework = match ($count - $k) {
+                        4 => ['title' => 'تلخيص أحكام النون الساكنة', 'instructions' => 'اكتب أمثلة من السورة على الإظهار والإخفاء.', 'accepts' => 'text', 'due_days' => 2],
                         3 => ['title' => 'مراجعة ما حُفظ اليوم', 'instructions' => 'اقرأ ما حفظته اليوم ثلاث مرات، واكتب الآيات التي تحتاج إلى تثبيت.', 'accepts' => 'text', 'due_days' => 3],
                         2 => ['title' => 'كتابة آيات السورة من الحفظ', 'instructions' => 'اكتب السورة من حفظك ثم قارنها بالمصحف.', 'accepts' => 'text', 'due_days' => 3],
                         1 => ['title' => 'تسميع المقطع الجديد', 'instructions' => 'سجّل تلاوتك للمقطع الجديد مرتين قبل الحصة القادمة.', 'accepts' => 'any', 'due_days' => 7],
@@ -251,10 +284,18 @@ final class DemoAcademySeeder extends Seeder
         }
     }
 
-    /** Homework from the third-last report is handed in a day later and marked the day after; the second-last's is only handed in. */
+    /**
+     * Homework from the fourth-last report was never handed in (missed once due); the third-last's is handed in a
+     * day later and marked the day after; the second-last's is only handed in.
+     */
     private function handIn(?Homework $homework, int $fromEnd, CarbonImmutable $written, CarbonImmutable $now): void
     {
         if ($homework === null || $fromEnd < 2) {
+            return;
+        }
+        if ($fromEnd === 4) {
+            $homework->forceFill(['status' => 'missed'])->save();
+
             return;
         }
         CarbonImmutable::setTestNow($written->addDay()->min($now->subHours(3)));
@@ -275,10 +316,13 @@ final class DemoAcademySeeder extends Seeder
         return $version === null ? [] : array_map(fn ($node) => $node->id, app(CurriculumApi::class)->tree($version)->lessons());
     }
 
-    /** Every lesson already over: the teacher and the learners came in on time, and the sweep closed it. */
+    /** Every lesson already over: the teacher and the learners came in on time (but for one lesson each of ABSENT), and the sweep closed it. */
     private function held(CarbonImmutable $now): void
     {
         $lessons = Session::query()->where('ends_at', '<', $now->subMinutes(11))->where('status', 'scheduled')->orderBy('starts_at')->get();
+        $absent = DB::table('users')->whereIn('email', array_map(fn (string $key) => "{$key}@{$this->domain}", array_keys(self::ABSENT)))->pluck('email', 'id')
+            ->map(fn (string $email) => self::ABSENT[strstr($email, '@', true)])->all();
+        $seen = [];
         try {
             foreach ($lessons as $lesson) {
                 CarbonImmutable::setTestNow($lesson->starts_at->addMinute());
@@ -286,7 +330,10 @@ final class DemoAcademySeeder extends Seeder
                 $students = DB::table('session_participants')->where('session_id', $lesson->id)->where('role', 'student')->where('is_active', true)->pluck('user_id');
                 CarbonImmutable::setTestNow($lesson->starts_at->addMinutes(2));
                 foreach ($students as $student) {
-                    app(RecordParticipantJoin::class)->handle($lesson->refresh(), (string) $student);
+                    $seen[$student] = ($seen[$student] ?? 0) + 1;
+                    if (($absent[$student] ?? null) !== $seen[$student]) {
+                        app(RecordParticipantJoin::class)->handle($lesson->refresh(), (string) $student);
+                    }
                 }
             }
         } finally {

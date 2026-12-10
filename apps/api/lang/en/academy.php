@@ -37,4 +37,18 @@ return [
         'link' => 'Meeting link', 'link_url' => 'Zoom or Google Meet link', 'link_help' => 'Your students open it from the class page; their join is recorded.',
         'link_saved' => 'Link saved.', 'no_link' => 'Add your meeting link so your students can join from it.',
     ],
+    'overview' => [
+        'nav' => 'Academy board', 'title' => 'Academy board', 'subtitle' => 'The academy at a glance: students, lessons and attendance, and what waits for the teachers.',
+        'tiles' => [
+            'students' => 'students learning', 'teachers' => 'teachers', 'groups' => 'running halaqat', 'today' => 'lessons today',
+            'week' => 'lessons this week', 'attendance' => 'attendance (30 days)', 'reports' => 'reports to write', 'homework' => 'homework to mark',
+        ],
+        'lessons' => 'Today and next', 'reports' => "Teachers' latest reports", 'all' => 'All lessons', 'today_label' => 'Today',
+    ],
+    'teacher_home' => [
+        'nav' => 'My day', 'title' => 'My day',
+        'tiles' => ['today' => 'lessons today', 'reports' => 'reports to write', 'homework' => 'homework to mark', 'students' => 'students'],
+        'lessons' => 'Today and next', 'all_lessons' => 'All my lessons', 'students' => "My students' progress", 'all_students' => 'All my students',
+        'to_mark' => '{1} homework to mark|[2,*] :n homework to mark',
+    ],
 ];

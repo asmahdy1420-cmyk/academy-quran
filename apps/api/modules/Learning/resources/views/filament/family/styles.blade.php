@@ -14,6 +14,8 @@
     .lf-fact { background: var(--gray-50); border-radius: var(--radius-lg, .5rem); padding: .55rem .7rem; }
     .lf-fact small { display: block; color: var(--gray-500); font-size: .75rem; }
     .lf-fact strong { font-size: .92rem; }
+    .lf-facts-cards .lf-fact { background: white; border: 1px solid var(--gray-200); padding: .9rem 1rem; border-radius: var(--radius-xl, .75rem); }
+    .dark .lf-facts-cards .lf-fact { background: var(--gray-900); border-color: var(--gray-800); }
     .lf-here { border-inline-start: 3px solid var(--primary-500); padding-inline-start: .6rem; }
     .lf-empty { padding: 1.5rem; text-align: center; color: var(--gray-500); border: 1px dashed var(--gray-300); border-radius: var(--radius-xl, .75rem); }
     .lf-stars { color: var(--warning-500); letter-spacing: .1em; }
@@ -31,6 +33,10 @@
     .lf-pill[data-tone="good"] { background: var(--success-50); color: var(--success-700); }
     .lf-pill[data-tone="warn"] { background: var(--warning-50); color: var(--warning-700); }
     .lf-pill[data-tone="bad"] { background: var(--danger-50); color: var(--danger-700); }
+    .dark .lf-pill { background: var(--gray-800); color: var(--gray-200); }
+    .dark .lf-pill[data-tone="good"] { background: color-mix(in oklab, var(--success-500) 20%, transparent); color: var(--success-300); }
+    .dark .lf-pill[data-tone="warn"] { background: color-mix(in oklab, var(--warning-500) 20%, transparent); color: var(--warning-300); }
+    .dark .lf-pill[data-tone="bad"] { background: color-mix(in oklab, var(--danger-500) 20%, transparent); color: var(--danger-300); }
     .lf-note { margin: 0; white-space: pre-line; font-size: .92rem; line-height: 1.7; }
     .dark .lf-card { background: var(--gray-900); border-color: var(--gray-800); }
     .dark .lf-fact { background: var(--gray-800); }

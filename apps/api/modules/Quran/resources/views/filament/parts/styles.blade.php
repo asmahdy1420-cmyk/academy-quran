@@ -10,6 +10,7 @@
     .qs-h3 { margin: 0; font-size: .95rem; font-weight: 700; color: var(--gray-950); }
     .qs-panel { padding: 1rem 1.1rem; border-radius: var(--radius-xl, .75rem); background: white; border: 1px solid var(--gray-200); display: flex; flex-direction: column; gap: .8rem; min-width: 0; }
     .qs-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; }
+    @media (min-width: 1024px) { .qs-stats[data-six] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     .qs-stat { display: flex; align-items: center; gap: .85rem; padding: .95rem 1rem; border-radius: var(--radius-xl, .75rem); background: white; border: 1px solid var(--gray-200); text-decoration: none; color: inherit; }
     .qs-stat-ico { inline-size: 2.6rem; block-size: 2.6rem; border-radius: .8rem; display: grid; place-items: center; flex: none; background: var(--primary-50); color: var(--primary-700); }
     .qs-stat-ico svg { inline-size: 1.35rem; block-size: 1.35rem; }

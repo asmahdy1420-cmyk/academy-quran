@@ -23,8 +23,7 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        $academy = DemoAcademySeeder::createAcademy(['slug' => 'demo', 'name_ar' => 'أكاديمية النور للقرآن', 'name_en' => 'Al-Noor Quran Academy']);
-        $demo->fill($academy);
+        $demo->fixedDemo();
 
         $this->command?->info('Seeded academy "demo". Sign in as owner@demo.test / '.self::PASSWORD);
     }
