@@ -7,7 +7,7 @@
         $mine = strstr((string) auth('web')->user()?->email, '@', true);
         $current = array_search($mine, \Database\Seeders\DemoAcademySeeder::ROLES, true);
     @endphp
-    <div role="status" style="position: sticky; top: 0; z-index: 60; display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; justify-content: center; padding: .4rem 1rem; background: #fef3c7; color: #78350f; border-bottom: 1px solid #fcd34d; font-size: .85rem; line-height: 1.4; text-align: center;">
+    <div role="status" style="position: relative; z-index: 60; display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; justify-content: center; padding: .4rem 1rem; background: #fef3c7; color: #78350f; border-bottom: 1px solid #fcd34d; font-size: .85rem; line-height: 1.4; text-align: center;">
         <span>{{ __('sandbox.banner', ['hours' => \App\Sandbox\Sandboxes::hoursLabel()]) }}</span>
         @if ($switches !== [])
             <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem;">

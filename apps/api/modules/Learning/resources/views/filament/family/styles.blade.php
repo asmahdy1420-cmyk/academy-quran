@@ -9,6 +9,7 @@
     .dark .lf-state { background: color-mix(in oklab, var(--info-500) 18%, transparent); color: var(--info-300); }
     .lf-bar { height: .55rem; border-radius: 999px; background: var(--gray-100); overflow: hidden; }
     .lf-bar i { display: block; height: 100%; background: var(--primary-500); border-radius: inherit; }
+    .dark .lf-bar { background: var(--gray-800); }
     .lf-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; }
     .lf-fact { background: var(--gray-50); border-radius: var(--radius-lg, .5rem); padding: .55rem .7rem; }
     .lf-fact small { display: block; color: var(--gray-500); font-size: .75rem; }

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Modules\Platform\Contracts\TenantDirectory;
 use Modules\Quran\Database\Seeders\DemoHifzSeeder;
@@ -13,8 +14,8 @@ use Modules\SharedKernel\Tenancy\TenantContext;
 /**
  * A server that already has the demo, on every deploy: what came since it
  * was made (the Quran's programs, plans and history once the server has the
- * Quran's text). Each seeder does its part only once, so this changes
- * nothing the second time.
+ * Quran's text; the teachers' reports and homework). Each seeder does its
+ * part only once, so this changes nothing the second time.
  */
 final class DemoCatchUpSeeder extends Seeder
 {
@@ -24,6 +25,10 @@ final class DemoCatchUpSeeder extends Seeder
         if ($demo === null) {
             return;
         }
-        $tenants->run($demo, fn () => $this->call([DemoQuranSeeder::class, DemoHifzSeeder::class, DemoMistakesSeeder::class, DemoQuranPlansSeeder::class]));
+        $tenants->run($demo, function () {
+            $this->call([DemoQuranSeeder::class, DemoHifzSeeder::class, DemoQuranPlansSeeder::class]);
+            app(DemoAcademySeeder::class)->reports(CarbonImmutable::now());
+            $this->call(DemoMistakesSeeder::class);
+        });
     }
 }
