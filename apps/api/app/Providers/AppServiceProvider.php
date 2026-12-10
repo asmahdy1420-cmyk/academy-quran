@@ -4,7 +4,12 @@ namespace App\Providers;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use App\Mail\HostingerMailTransport;
+use App\Mail\RecipientGuard;
 use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -18,6 +23,14 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // System mail through the Hostinger Mail API (a mailbox-scoped token, no mailbox password on the server).
+        Mail::extend('hostinger', fn (array $config) => new HostingerMailTransport(
+            (string) ($config['token'] ?? ''),
+            (string) ($config['mailbox'] ?? ''),
+            (string) ($config['endpoint'] ?? 'https://api.mail.hostinger.com'),
+        ));
+        Event::listen(MessageSending::class, [RecipientGuard::class, 'handle']);
+
         // Times are immutable everywhere; the database and PHP both run in UTC.
         Date::use(CarbonImmutable::class);
 

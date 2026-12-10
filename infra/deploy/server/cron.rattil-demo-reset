@@ -1,0 +1,2 @@
+# Rattil public demo: reset visitors' changes nightly at 02:00 UTC (05:00 Istanbul), after the 01:30 backup
+0 2 * * * root nice -n 15 /usr/local/bin/rattil-demo-reset >> /var/log/rattil-demo-reset.log 2>&1

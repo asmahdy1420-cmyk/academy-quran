@@ -37,6 +37,13 @@ return [
 
     'mailers' => [
 
+        'hostinger' => [
+            'transport' => 'hostinger',
+            'token' => env('HOSTINGER_MAIL_TOKEN'),
+            'mailbox' => env('HOSTINGER_MAIL_MAILBOX'),
+            'endpoint' => env('HOSTINGER_MAIL_ENDPOINT', 'https://api.mail.hostinger.com'),
+        ],
+
         'smtp' => [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME'),
@@ -115,5 +122,9 @@ return [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
+
+
+    // Recipients' domains this server may mail (comma-separated). Empty: any. A public demo sets it.
+    'allowed_domains' => env('MAIL_ALLOWED_DOMAINS', ''),
 
 ];

@@ -73,6 +73,14 @@ zcat /var/backups/rattil/rattil-YYYY-MM-DD.sql.gz | docker exec -i rattil-postgr
 
 The dumps sit on the same server: copy them off it too (or rely on Hostinger's weekly VPS backup).
 
+## The public demo (rattil.progma.tech)
+
+The landing page's "Try it yourself" section lists the demo accounts (password `password`). Two guards keep that safe:
+`MAIL_ALLOWED_DOMAINS=progma.tech`, so a visitor can't make the server email strangers, and a nightly reset,
+`/usr/local/bin/rattil-demo-reset` from `/etc/cron.d/rattil-demo-reset` at 02:00 UTC, which wipes visitors' changes
+and seeds the demo afresh. Copies of both server scripts and their cron files are in `server/`. A real academy's
+server must not run the reset.
+
 ## Where things are
 
 | Address | What |
