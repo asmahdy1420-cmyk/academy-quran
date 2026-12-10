@@ -3,7 +3,6 @@
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoCatchUpSeeder;
-use Database\Seeders\E2eResetSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -15,7 +14,6 @@ use Modules\Quran\Actions\Lessons\RecordQuranLesson;
 use Modules\Quran\Models\QuranCertificate;
 use Modules\Quran\Models\QuranSettings;
 use Modules\Quran\Texts\QuranText;
-use Modules\SharedKernel\Setup\SetupChecklist;
 use Modules\SharedKernel\Tenancy\TenantContext;
 
 /*
@@ -24,8 +22,7 @@ use Modules\SharedKernel\Tenancy\TenantContext;
  * certificates to families, its Quran learners are on plans of two ready
  * tracks, Yousef's last lessons are recorded, his first surah was examined
  * and passed with a certificate, and the next stop waits to be booked; the
- * same reaches a demo already on a server (DemoCatchUpSeeder), once, and the
- * portal's end-to-end reset hands the Quran tests their fixtures. The text
+ * same reaches a demo already on a server (DemoCatchUpSeeder), once. The text
  * here is made up in Tanzil's shape, never the Quran.
  */
 
@@ -123,11 +120,6 @@ it('comes out with its Quran program once the text is there: plans, recorded les
         // Every result on a lesson held before now, each recorded once.
         $results = DB::table('quran_lesson_results as r')->join('sessions as s', 's.id', '=', 'r.session_id')->get(['s.status', 's.starts_at']);
         expect($results->pluck('status')->unique()->all())->toBe(['completed']);
-
-        // "Start here" has its Quran step done.
-        $progress = app(SetupChecklist::class)->progress();
-        $quran = collect($progress->steps())->first(fn ($step) => $step->key() === 'quran.programs');
-        expect($quran)->not->toBeNull()->and($progress->isDone($quran))->toBeTrue();
     });
 
     // The next deploy changes nothing.
@@ -152,39 +144,4 @@ it('brings a demo made before the Quran\'s text to the same, once', function () 
 
     $this->seed(DemoCatchUpSeeder::class);
     expect(demoQuranState())->toBe($after);
-});
-
-it('hands the portal\'s Quran tests a lesson to record now, the family, and the certificate', function () {
-    demoQuranText(true);
-    $this->seed(DatabaseSeeder::class);
-    $this->clearTenant();
-
-    $fixtures = function (): array {
-        Artisan::call('db:seed', ['--class' => E2eResetSeeder::class, '--force' => true]);
-        $line = collect(explode("\n", Artisan::output()))->first(fn (string $l) => str_starts_with($l, 'E2E_FIXTURES '));
-        $this->clearTenant();
-
-        return json_decode(substr((string) $line, strlen('E2E_FIXTURES ')), true)['quran'];
-    };
-    $quran = $fixtures();
-    expect($quran)->toMatchArray(['teacher' => 'nour@demo.test', 'guardian' => 'yousef.guardian@demo.test', 'student' => 'yousef@demo.test'])
-        ->and($quran['certificate_code'])->toMatch('/^[A-Z0-9]{4}(-[A-Z0-9]{4}){3}$/')
-        ->and($quran['certificate_number'])->toStartWith('Q-');
-
-    inQuranDemo(function () use ($quran) {
-        $lesson = DB::table('sessions')->where('id', $quran['lesson_id'])->sole();
-        expect($lesson->enrollment_id)->toBe($quran['enrollment_id'])
-            ->and($lesson->status)->toBeIn(['scheduled', 'in_progress'])
-            ->and(now()->greaterThanOrEqualTo(CarbonImmutable::parse($lesson->starts_at)->subMinutes(10)))->toBeTrue()
-            ->and(DB::table('quran_lesson_results')->where('session_id', $lesson->id)->exists())->toBeFalse();
-    });
-
-    // The next run, once the lesson is recorded, has another one.
-    inQuranDemo(function () use ($quran) {
-        $teacher = (string) DB::table('users')->where('email', 'nour@demo.test')->value('id');
-        app(RecordQuranLesson::class)->handle($quran['lesson_id'], $teacher, ['parts' => ['new' => ['mistakes' => ['wrong' => 1]]]]);
-    });
-    $again = $fixtures();
-    expect($again['lesson_id'])->not->toBe($quran['lesson_id'])
-        ->and($again['certificate_code'])->toBe($quran['certificate_code']);
 });

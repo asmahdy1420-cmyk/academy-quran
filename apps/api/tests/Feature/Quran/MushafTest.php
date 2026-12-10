@@ -12,7 +12,6 @@ use Modules\Identity\Models\User;
 use Modules\Learning\Actions\SubmitSessionReport;
 use Modules\Learning\Filament\Teacher\WriteReport;
 use Modules\Learning\Models\SessionReport;
-use Modules\People\Actions\Consent\GrantConsent;
 use Modules\People\Contracts\FamilyView;
 use Modules\People\Contracts\LearnerStage;
 use Modules\People\Contracts\PeopleApi;
@@ -257,9 +256,6 @@ it('keeps the notebook on the student\'s page in /teach and on the hifz page in 
 
     // A child in the kids' look: the words to go over, without counts or dates.
     app(PeopleApi::class)->saveStudentProfile($this->student->id, null, LearnerStage::Kids);
-    if (app(PeopleApi::class)->consentState($this->student->id)->waiting()) {
-        app(GrantConsent::class)->handle($this->student->id, $this->guardian->id, 'family');
-    }
     app()->forgetInstance(FamilyView::class);
     $this->actingAs($this->student);
     Livewire::test(FamilyHifz::class)->assertSee(__('quran::mushaf.kids.book'))->assertSee('<mark data-kind="wrong"', false)

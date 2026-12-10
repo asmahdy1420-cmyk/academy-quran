@@ -1,0 +1,44 @@
+/*
+ * The public pages' base look (the certificate's check is the only one
+ * here): the product's colours (--brand and the rest, from [locale]/layout).
+ */
+
+.ls {
+  --ls-ink: #0b1f1a;
+  --ls-muted: #4a5f58;
+  --ls-paper: #f6faf8;
+  --ls-card: #ffffff;
+  --ls-line: #dbe7e2;
+  --ls-night: #04201a;
+  --ls-deep: #063d31;
+  --ls-main: #0d735e;
+  --ls-bright: #17a487;
+  --ls-gold: #f2b53a;
+  --ls-glow: #8ff0d0;
+  --ls-radius: 1.25rem;
+  --ls-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ls-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  color: var(--ls-ink);
+  background: var(--ls-paper);
+  overflow-x: clip;
+  font-size: 16px;
+}
+
+/* The academy's page: the product's colours over the same layout. */
+.ls.ls-academy {
+  --ls-main: var(--brand);
+  --ls-bright: color-mix(in oklab, var(--brand) 70%, white);
+  --ls-deep: color-mix(in oklab, var(--brand) 55%, black);
+  --ls-night: color-mix(in oklab, var(--brand) 28%, #020617);
+  --ls-gold: var(--attention);
+  --ls-glow: color-mix(in oklab, var(--brand) 45%, white);
+  --ls-ink: color-mix(in oklab, var(--neutral) 30%, #1c1917);
+  --ls-muted: var(--neutral);
+  --ls-line: color-mix(in oklab, var(--neutral) 18%, white);
+  --ls-paper: var(--background);
+}
+
+.ls a { color: inherit; }
+.ls :focus-visible { outline: 3px solid var(--ls-gold); outline-offset: 3px; border-radius: 0.5rem; }
+.ls-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ls-cert svg { inline-size: 1.6rem; block-size: 1.6rem; }

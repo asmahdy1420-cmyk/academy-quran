@@ -1,0 +1,60 @@
+# Deploying Rattil
+
+One Linux server with Docker runs everything: Caddy (https with automatic certificates), the portal (Next.js),
+the API with its back office (Laravel on FrankenPHP), a queue worker, the scheduler, Reverb (the live lesson
+board) and Postgres 17.
+
+Nothing here has been deployed yet. **No domain is bought and nothing is pushed**: both wait for a go-ahead.
+
+## Before the first start
+
+1. A server (2 vCPU / 4 GB is enough to begin) with Docker and the compose plugin, ports 80 and 443 open.
+2. Two DNS names pointing at it, for example `office.rattilapp.com` (back office and API) and
+   `app.rattilapp.com` (portal). Caddy asks Let's Encrypt for both on first start.
+3. The code on the server (a clone of this repository).
+
+## First start
+
+```bash
+cd infra/deploy
+cp .env.example .env            # fill in every empty value; use long random passwords
+docker compose -f docker-compose.prod.yml --env-file .env build
+docker compose -f docker-compose.prod.yml --env-file .env run --rm api php artisan key:generate --show   # paste into APP_KEY
+docker compose -f docker-compose.prod.yml --env-file .env up -d
+```
+
+The `api` container runs the migrations (as the owner role), publishes Filament's assets and fetches the Quran
+text once. Then create the academy and its owner:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env exec api php artisan tinker
+```
+
+(or, for a demo server, `php artisan db:seed --force`, which builds the demo academy `demo` with
+`owner@demo.test / password`: never on a real academy's server). Set `PLATFORM_HOME_ACADEMY` to the academy's slug
+and restart, so `https://OFFICE_HOST/admin` opens it directly.
+
+## Updating
+
+```bash
+git pull
+docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+```
+
+Migrations run on the `api` container's start. Back up first:
+
+```bash
+docker compose -f docker-compose.prod.yml exec postgres pg_dump -U postgres rattil | gzip > rattil-$(date +%F).sql.gz
+```
+
+## Where things are
+
+| Address | What |
+|---|---|
+| `https://OFFICE_HOST/admin` | academy back office (owner, supervisors) |
+| `https://OFFICE_HOST/teach` | teachers |
+| `https://OFFICE_HOST/my` | families and students |
+| `https://OFFICE_HOST/api/v1` | the API (the portal and the mobile app) |
+| `https://APP_HOST` | the portal |
+
+The mobile app (`apps/mobile`) is built separately and points at `https://OFFICE_HOST/api` (see its README).

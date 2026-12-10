@@ -1,0 +1,91 @@
+# Rattil on one server: Caddy (https), the portal, the API with its back office, a queue worker, the scheduler,
+# Reverb (live lesson board) and Postgres. See infra/deploy/README.md. Run from this folder:
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+x-api: &api
+  build: { context: ../../apps/api, dockerfile: Dockerfile.prod }
+  image: rattil-api:prod
+  env_file: .env
+  environment:
+    DB_HOST: postgres
+    APP_URL: https://${OFFICE_HOST}
+    PLATFORM_DOMAIN: ${OFFICE_HOST}
+    PLATFORM_DEV_ACADEMY: ""
+    REVERB_HOST: ${OFFICE_HOST}
+    REVERB_PORT: 443
+    REVERB_SCHEME: https
+  volumes:
+    - api-storage:/app/storage
+  depends_on:
+    postgres: { condition: service_healthy }
+  restart: unless-stopped
+
+services:
+  caddy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    environment:
+      OFFICE_HOST: ${OFFICE_HOST}
+      APP_HOST: ${APP_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [api, web]
+    restart: unless-stopped
+
+  api:
+    <<: *api
+    environment:
+      DB_HOST: postgres
+      APP_URL: https://${OFFICE_HOST}
+      PLATFORM_DOMAIN: ${OFFICE_HOST}
+      PLATFORM_DEV_ACADEMY: ""
+      REVERB_HOST: ${OFFICE_HOST}
+      REVERB_PORT: 443
+      REVERB_SCHEME: https
+      RUN_MIGRATIONS: "1"
+
+  worker:
+    <<: *api
+    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600"]
+    depends_on: [api]
+
+  scheduler:
+    <<: *api
+    command: ["php", "artisan", "schedule:work"]
+    depends_on: [api]
+
+  reverb:
+    <<: *api
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    depends_on: [api]
+
+  web:
+    build: { context: ../../apps/web }
+    image: rattil-web:prod
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      NEXT_PUBLIC_PRODUCT_NAME: Rattil
+      NEXT_PUBLIC_PRODUCT_NAME_AR: رتّل
+    depends_on: [api]
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17
+    env_file: .env
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../../apps/api/database/setup:/setup:ro
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  api-storage:
+  caddy-data:

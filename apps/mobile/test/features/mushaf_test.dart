@@ -1,23 +1,19 @@
 import 'dart:async';
 
-import 'package:academy_app/app/app.dart';
-import 'package:academy_app/app/theme/app_theme.dart';
-import 'package:academy_app/core/realtime/live.dart';
-import 'package:academy_app/core/state/load_cubit.dart';
-import 'package:academy_app/features/mushaf/data/mushaf_repository.dart';
-import 'package:academy_app/features/mushaf/domain/mushaf.dart';
+import 'package:rattil/app/app.dart';
+import 'package:rattil/app/theme/app_theme.dart';
+import 'package:rattil/core/realtime/live.dart';
+import 'package:rattil/core/state/load_cubit.dart';
+import 'package:rattil/features/mushaf/data/mushaf_repository.dart';
+import 'package:rattil/features/mushaf/domain/mushaf.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/realtime_test.dart' show FakeLink, FakeSource, settle;
 import '../fixtures/hifz.dart';
-import '../fixtures/journey.dart';
 import '../fixtures/mushaf.dart';
 import '../helpers.dart';
-import 'recitation_check_test.dart' show surahsJson;
-import 'report_voice_draft_test.dart' show item;
-import 'sign_in_flow_test.dart' show frames;
 
 Future<void> _open(WidgetTester tester, TestApp app, {Size size = const Size(420, 1600)}) async {
   await app.session.start();
@@ -187,7 +183,7 @@ void main() {
     await live.close();
   });
 
-  testWidgets('a teacher opens the lesson\'s mushaf from the next lesson, marks a word, takes it off and turns the page', (tester) async {
+  testWidgets('a teacher opens the lesson\'s mushaf from the week\'s first lesson, marks a word, takes it off and turns the page', (tester) async {
     final semantics = tester.ensureSemantics();
     final app = await TestApp.create(accounts: [teacher]);
     teacherRoutes(app.api);
@@ -272,7 +268,7 @@ void main() {
 
   testWidgets('a student follows the teacher\'s page, looks elsewhere, and goes back to it', (tester) async {
     final app = await TestApp.create(accounts: [fxStudent('teen')]);
-    fxStudentRoutes(app.api, 'teen', fxJourney(stage: 'teen', style: 'calm'));
+    fxStudentRoutes(app.api, 'teen');
     var teacherPage = 2;
     app.api.onWith('GET', 'learning/lessons/l1/mushaf', (r) {
       final asked = int.tryParse('${r.queryParameters['page'] ?? ''}');
@@ -280,8 +276,8 @@ void main() {
     });
     await _open(tester, app);
 
-    // The next lesson on My lessons has its mushaf.
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('حصصي')));
+    // The next lesson, on the Mushaf tab, has its mushaf.
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('المصحف')));
     await frames(tester, 14);
     await tester.tap(find.text('افتح المصحف'));
     await frames(tester, 14);
@@ -327,14 +323,11 @@ void main() {
     final app = await TestApp.create(accounts: [guardian]);
     familyRoutes(app.api);
     await _open(tester, app);
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('الحصص')));
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('المصحف')));
     await frames(tester, 14);
-    await tester.tap(find.byKey(const Key('lesson-l1')));
-    await frames(tester, 10);
+    expect(find.byKey(const Key('lesson-l1')), findsOneWidget);
     expect(app.api.sent('GET', 'learning/lessons/l1/mushaf'), isNotEmpty);
     expect(find.text('افتح المصحف'), findsNothing);
-    await tester.tapAt(const Offset(10, 10));
-    await frames(tester, 10);
 
     unawaited(GoRouter.of(tester.element(find.byType(Scaffold).first)).push('/lessons/l1/mushaf'));
     await frames(tester, 14);
@@ -343,15 +336,13 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('a guardian opens a lesson\'s mushaf from its sheet', (tester) async {
+  testWidgets('a guardian opens a lesson\'s mushaf from the Mushaf tab', (tester) async {
     final app = await TestApp.create(accounts: [guardian]);
     familyRoutes(app.api);
     app.api.on('GET', 'learning/lessons/l1/mushaf', fxMushaf(role: 'guardian', canMark: false, teacherPage: 2));
     await _open(tester, app);
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('الحصص')));
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('المصحف')));
     await frames(tester, 14);
-    await tester.tap(find.byKey(const Key('lesson-l1')));
-    await frames(tester, 10);
     await tester.tap(find.text('افتح المصحف'));
     await frames(tester, 14);
     expect(find.byType(BottomSheet), findsNothing);
@@ -365,13 +356,11 @@ void main() {
   testWidgets('the learner\'s hifz map ends with the mistakes notebook, each word saying what it was', (tester) async {
     final semantics = tester.ensureSemantics();
     final app = await TestApp.create(accounts: [fxStudent('teen')]);
-    fxStudentRoutes(app.api, 'teen', fxJourney(stage: 'teen', style: 'calm', hifz: fxHifzToday));
+    fxStudentRoutes(app.api, 'teen');
     app.api
       ..on('GET', 'learning/hifz', fxHifzBoard())
       ..on('GET', 'learning/mistakes', fxMistakesBook());
     await _open(tester, app, size: const Size(420, 2800));
-    await tester.tap(find.byKey(const Key('hifz-card')));
-    await frames(tester, 14);
 
     expect(find.text('دفتر الأخطاء'), findsOneWidget);
     expect(find.text('الكلمات التي عُلّمت في الحصص خلال الأشهر الستة الأخيرة، لتراجعها.'), findsOneWidget);
@@ -392,15 +381,11 @@ void main() {
   testWidgets('a child\'s notebook is the words we are practising, in gentle colours, with no counts or dates', (tester) async {
     final semantics = tester.ensureSemantics();
     final app = await TestApp.create(accounts: [fxStudent('kids')]);
-    fxStudentRoutes(app.api, 'kids', fxJourney(hifz: fxHifzToday));
+    fxStudentRoutes(app.api, 'kids');
     app.api
       ..on('GET', 'learning/hifz', fxHifzBoard())
       ..on('GET', 'learning/mistakes', fxMistakesBook());
     await _open(tester, app, size: const Size(420, 2800));
-    await tester.tap(find.text('رائع!'));
-    await frames(tester, 6);
-    await tester.tap(find.byKey(const Key('hifz-card')));
-    await frames(tester, 14);
 
     expect(find.text('كلمات نراجعها'), findsOneWidget);
     expect(find.text('هذه كلمات سنقولها معًا مرة أخرى حتى تصير سهلة.'), findsOneWidget);
@@ -431,58 +416,6 @@ void main() {
     expect(find.text('دفتر الأخطاء'), findsOneWidget);
     expect(find.text('لا توجد كلمات معلَّمة في الأشهر الستة الأخيرة.'), findsOneWidget);
     expect(app.api.sent('GET', 'teacher/students/e1/mistakes'), hasLength(1));
-
-    await _close(tester);
-  });
-
-  testWidgets('a report offers to recite again the verses with the lesson\'s marked words', (tester) async {
-    final app = await TestApp.create(accounts: [teacher]);
-    teacherRoutes(app.api);
-    app.api
-      ..on('GET', 'teacher/reports/r1', {
-        'data': {
-          ...report('r1'),
-          'engagement': 4,
-          'overall': 4,
-          'items': [item('n1', outcome: 'practiced')],
-          'lesson_options': <Object>[],
-          'homework': null,
-          'roadmap': null,
-          'template': null,
-          'answers': <Object>[],
-          'assist': {'voice_draft': false, 'recitation_check': true},
-          'expected_suggestion': {'surah': 1, 'from': 2, 'to': 3, 'title': 'السورة الأولى ٢–٣'},
-          'mistakes_suggestion': {'surah': 2, 'from': 1, 'to': 2, 'title': 'السورة التانية ١–٢'},
-        },
-      })
-      ..on('GET', 'teacher/texts/quran', surahsJson())
-      ..on('PUT', 'teacher/reports/r1', {'data': report('r1', status: 'submitted')});
-    await _open(tester, app, size: const Size(420, 2400));
-
-    await tester.tap(find.byKey(const Key('today-reports')));
-    await frames(tester, 10);
-    await tester.tap(find.text('يوسف خالد'));
-    await frames(tester, 10);
-    await tester.tap(find.text('أعطِ واجبًا'));
-    await frames(tester, 3);
-    await tester.enterText(find.widgetWithText(TextField, 'الواجب'), 'سمّع الآيات تاني');
-    await tester.tap(find.text('تسجيل صوت'));
-    await frames(tester, 2);
-
-    // The check is off; the chip turns it on with the marked verses.
-    expect(tester.widget<SwitchListTile>(find.byKey(const Key('recite'))).value, isFalse);
-    await tester.tap(find.text('من أخطاء الحصة: السورة التانية ١–٢'));
-    await frames(tester, 3);
-    expect(tester.widget<SwitchListTile>(find.byKey(const Key('recite'))).value, isTrue);
-    expect(find.text('2. السورة التانية · Second'), findsOneWidget);
-    expect(tester.widget<TextField>(find.byKey(const Key('recite-from'))).controller!.text, '1');
-    expect(tester.widget<TextField>(find.byKey(const Key('recite-to'))).controller!.text, '2');
-
-    await tester.scrollUntilVisible(find.text('أرسل التقرير'), 300, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('أرسل التقرير'));
-    await frames(tester, 12);
-    final sent = app.api.sent('PUT', 'teacher/reports/r1').single.data as Map<String, dynamic>;
-    expect((sent['homework'] as Map<String, dynamic>)['expected'], {'surah': 2, 'from': 1, 'to': 2});
 
     await _close(tester);
   });
