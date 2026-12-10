@@ -2,37 +2,42 @@
 
 namespace App\Http\Controllers;
 
-use App\Sandbox\Sandboxes;
+use App\Sandbox\SandboxSignIn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Modules\Identity\Models\User;
+use Modules\SharedKernel\Tenancy\TenantContext;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
- * GET /sandbox/enter on a sandbox's own host: the landing page's "Enter now". A short-lived signed link
- * (ClaimSandbox), good once, that signs the office's account in and opens /admin. A used, late or altered link
- * opens the sign-in page instead. Only on a sandbox (ResolveTenant refused an expired one already).
+ * One click into a sandbox as one of its roles (App\Sandbox\SandboxSignIn).
+ *
+ * GET /sandbox/enter: the landing page's link, signed for one academy and role, short-lived and good once; a used,
+ * late, altered or other academy's link opens the sign-in page instead.
+ * POST /sandbox/switch/{role}: the banner's, sign-in pages' and wrong-account page's switcher, for whoever is signed
+ * in to this sandbox or entered it from the landing page. Expired sandboxes never get here (ResolveTenant).
  */
 final class SandboxEnterController
 {
-    public function __invoke(Request $request, Sandboxes $sandboxes): RedirectResponse
+    public function enter(Request $request, SandboxSignIn $signIn, TenantContext $tenants): RedirectResponse
     {
-        $login = url('/admin/login');
+        $role = (string) $request->query('role');
         if (! $request->hasValidSignature(absolute: false)
-            || ! $sandboxes->current()
+            || $request->query('academy') !== $tenants->id()
+            || ! in_array($role, SandboxSignIn::roles(), true)
             || ! Cache::add('sandbox:enter:'.sha1((string) $request->query('signature')), true, now()->addMinutes((int) config('sandbox.enter_minutes', 15) + 1))) {
-            return redirect()->to($login);
+            return redirect()->to(url('/admin/login'));
         }
 
-        $user = User::query()->find((string) $request->query('user'));
-        if ($user === null) {
-            return redirect()->to($login);
+        return $signIn->signIn($request, $role);
+    }
+
+    public function switch(Request $request, string $role, SandboxSignIn $signIn): RedirectResponse
+    {
+        if (! in_array($role, SandboxSignIn::roles(), true) || ! $signIn->canSwitch($request)) {
+            throw new AccessDeniedHttpException('Only inside a sandbox you entered.');
         }
 
-        Auth::guard('web')->login($user);
-        $request->session()->regenerate();
-
-        return redirect()->to(url('/admin'));
+        return $signIn->signIn($request, $role);
     }
 }

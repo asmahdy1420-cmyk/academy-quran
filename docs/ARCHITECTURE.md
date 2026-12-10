@@ -74,8 +74,13 @@ sign-in are not in Rattil yet: the portal offers the password only.
 The landing page's "Try it yourself" calls `POST /api/v1/public/sandbox` (no sign-in, no academy; `app/Sandbox`,
 `config/sandbox.php`). It hands out an academy of the visitor's own (`academies.is_sandbox`), filled by the same
 `DemoAcademySeeder` as the fixed `demo` (which is never a sandbox), at `try-xxxx.{PLATFORM_DOMAIN}`, its accounts at
-`{key}@try-xxxx.sandbox.test`. The office, a teacher, a guardian and a student get passwords of their own; the answer
-also carries a signed one-click link (`/sandbox/enter`, good once, 15 minutes) into `/admin`. Seeding takes seconds,
+`{key}@try-xxxx.sandbox.test`. The office, a teacher, a guardian and a student get passwords of their own and each a
+signed one-click link (`/sandbox/enter`: that academy and role only, good once, 15 minutes) that ends whatever session
+the browser had there and lands on the role's panel. The answer also carries an access token (kept only as its
+sha256): `POST /api/v1/public/sandbox/enter {token, role}` gives a fresh link any time, so the landing page keeps the
+sandbox in `localStorage` and signs in as any role on each click. Inside a sandbox, whoever is signed in or entered it
+(an encrypted cookie) switches role in one click from the banner, the sign-in pages and the wrong-account page
+(`POST /sandbox/switch/{role}`, `App\Sandbox\SandboxSignIn`). Seeding takes seconds,
 so `FillSandboxPool` keeps `SANDBOX_POOL_SIZE` ready (scheduled `sandbox:pool`, and after each claim). Abuse: a hidden
 field, `SANDBOX_RATE_PER_HOUR` per address, `SANDBOX_MAX_LIVE` alive at once.
 

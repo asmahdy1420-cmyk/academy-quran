@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Sandbox\SandboxSignIn;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Models\Contracts\FilamentUser;
@@ -42,12 +43,24 @@ final class AuthenticateForPanel extends Authenticate
                 ->map(fn (string $id) => Filament::getPanel($id))
                 ->first(fn ($other) => $user->canAccessPanel($other));
 
+            // In a sandbox: straight in as the account this panel takes (App\Sandbox\SandboxSignIn), its roles first.
+            $switches = [];
+            $signIn = app(SandboxSignIn::class);
+            if ($signIn->canSwitch($request)) {
+                $path = ['academy' => 'admin', 'teach' => 'teach', 'family' => 'my'][$panel->getId()] ?? null;
+                foreach (collect($signIn->switches())->sortBy(fn ($action, $role) => SandboxSignIn::PANELS[$role] === $path ? 0 : 1) as $role => $action) {
+                    $switches[__('sandbox.enter_as.'.$role)] = $action;
+                }
+            }
+
             throw new HttpResponseException(response()->view('shared::panels.wrong-account', [
                 'name' => (string) ($user->name ?? ''),
                 'area' => __('shared::panels.areas.'.$panel->getId()),
                 'logout' => route('filament.'.$panel->getId().'.auth.logout'),
                 'own' => $own?->getUrl(),
                 'ownArea' => $own === null ? null : __('shared::panels.areas.'.$own->getId()),
+                'switches' => $switches,
+                'switchNote' => $switches === [] ? null : __('sandbox.wrong'),
             ], 403));
         }
 

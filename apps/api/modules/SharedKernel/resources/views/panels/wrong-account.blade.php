@@ -26,6 +26,18 @@
 <main>
     <h1>{{ __('shared::panels.wrong.title', ['area' => $area]) }}</h1>
     <p>{{ __('shared::panels.wrong.body', ['name' => $name, 'area' => $area]) }}</p>
+    @if (! empty($switches))
+        {{-- The app may offer accounts to go straight into (a sandbox's demo roles): label => a form's action. --}}
+        @if (! empty($switchNote))<p>{{ $switchNote }}</p>@endif
+        <div class="actions">
+            @foreach ($switches as $label => $action)
+                <form method="post" action="{{ $action }}">
+                    @csrf
+                    <button type="submit">{{ $label }}</button>
+                </form>
+            @endforeach
+        </div>
+    @endif
     <div class="actions">
         <form method="post" action="{{ $logout }}">
             @csrf

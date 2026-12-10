@@ -160,41 +160,40 @@ html[dir="rtl"] .footer .copy { margin: 0 auto 0 0; }
 .section-lead { font-size: 18px; max-width: 720px; opacity: .85; margin: 12px 0 0; }
 html[dir="rtl"] .try-card .cred { text-align: right; }
 
-/* Try it yourself: a sandbox academy of the visitor's own (sandbox.js). */
+/* Try it yourself: a sandbox academy of the visitor's own, inline in #try (sandbox.js). */
 .btn-accent { background: var(--mint); color: var(--teal-900); border: 0; font: inherit; font-weight: 800; cursor: pointer; box-shadow: 0 10px 22px -12px rgba(21, 133, 102, .9); }
 .btn-accent:hover { background: #5fd8ab; }
+.btn-accent:disabled { opacity: .6; cursor: progress; }
 .btn.btn-accent.btn-sm { font-size: 14px; }
-.sandbox-card {
-  display: flex; align-items: center; justify-content: space-between; gap: 28px; flex-wrap: wrap;
-  margin-bottom: 64px; padding: 34px; border-radius: var(--radius-lg); color: var(--paper);
-  background: radial-gradient(500px 240px at 90% 0%, rgba(76, 203, 156, .35), transparent 70%), linear-gradient(160deg, var(--teal-700), var(--teal-900));
+.sandbox-box {
+  margin-bottom: 72px; padding: 36px; border-radius: var(--radius-lg); color: var(--paper); scroll-margin-top: 90px;
+  background: radial-gradient(600px 280px at 90% 0%, rgba(76, 203, 156, .30), transparent 70%), linear-gradient(160deg, var(--teal-700), var(--teal-900));
 }
-.sandbox-card .eyebrow { color: var(--mint); }
-.sandbox-card h2 { margin: 0 0 8px; font-size: clamp(24px, 2.6vw, 32px); }
-.sandbox-card p { margin: 0; max-width: 680px; opacity: .9; }
-
-dialog.sandbox {
-  width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
-  border: 0; border-radius: var(--radius-lg); padding: 30px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow);
-}
-dialog.sandbox::backdrop { background: rgba(18, 38, 44, .55); backdrop-filter: blur(3px); }
-.sandbox h2 { margin: 0 0 8px; color: var(--teal-900); font-size: 26px; }
-.sandbox .muted { margin: 0 0 18px; color: var(--ink-dim); }
-.sandbox-close { position: absolute; inset-inline-end: 14px; top: 10px; border: 0; background: transparent; font-size: 28px; line-height: 1; color: var(--ink-dim); cursor: pointer; }
-.sandbox form label { display: block; margin-bottom: 14px; font-weight: 600; font-size: 14px; color: var(--teal-900); }
-.sandbox form input { display: block; width: 100%; margin-top: 6px; font: inherit; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-.sandbox form input:focus { outline: 2px solid var(--mint); border-color: transparent; }
-.sandbox .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-.sandbox .rule { margin: 6px 0 18px; padding: 10px 14px; border-radius: 12px; background: #fef3c7; color: #78350f; font-size: 14px; }
-.sandbox [data-step="loading"] { text-align: center; padding: 40px 0; }
-.sandbox .spinner { width: 44px; height: 44px; margin: 0 auto 16px; border-radius: 50%; border: 4px solid rgba(15, 76, 92, .15); border-top-color: var(--emerald); animation: sb-spin .8s linear infinite; }
+.sandbox-box .eyebrow { color: var(--mint); }
+.sandbox-box h2 { margin: 0 0 8px; font-size: clamp(24px, 2.6vw, 34px); color: var(--paper); }
+.sandbox-box .lead-sm { margin: 0 0 18px; max-width: 760px; opacity: .9; }
+.sandbox-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 14px; align-items: end; margin-bottom: 14px; }
+.sandbox-form label { display: block; font-weight: 600; font-size: 14px; }
+.sandbox-form input { display: block; width: 100%; margin-top: 6px; font: inherit; padding: 11px 14px; border: 1px solid rgba(251, 250, 246, .25); border-radius: 12px; background: rgba(251, 250, 246, .95); color: var(--ink); }
+.sandbox-form input:focus { outline: 2px solid var(--mint); border-color: transparent; }
+.sandbox-box .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.sandbox-box .rule { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: #fef3c7; color: #78350f; font-size: 14px; }
+.sandbox-box .notice { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: rgba(251, 250, 246, .14); font-weight: 600; }
+.sandbox-box [data-step="loading"] { text-align: center; padding: 30px 0; }
+.sandbox-box .spinner { width: 44px; height: 44px; margin: 0 auto 16px; border-radius: 50%; border: 4px solid rgba(251, 250, 246, .25); border-top-color: var(--mint); animation: sb-spin .8s linear infinite; }
 @keyframes sb-spin { to { transform: rotate(360deg); } }
-.sandbox .accounts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 8px; }
-.sandbox .account { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
-.sandbox .account h3 { margin: 0 0 8px; font-size: 17px; color: var(--emerald); }
-.sandbox .cred-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; color: var(--ink-dim); }
-.sandbox .cred-row code { font-size: 13px; background: rgba(15, 76, 92, .07); border-radius: 6px; padding: 3px 6px; color: var(--teal-900); overflow-wrap: anywhere; text-align: left; }
-.sandbox .copy { font: inherit; font-size: 12px; font-weight: 700; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; background: var(--paper); color: var(--teal-900); cursor: pointer; }
-.sandbox .login { font-size: 13px; font-weight: 700; color: var(--teal-700); text-decoration: underline; }
-@media (max-width: 640px) { .sandbox .accounts { grid-template-columns: 1fr; } dialog.sandbox { padding: 22px 16px; } }
-@media (prefers-reduced-motion: reduce) { .sandbox .spinner { animation-duration: 2.4s; } }
+.sandbox-box .done-head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.sandbox-box .link-btn { font: inherit; font-size: 14px; font-weight: 700; color: var(--mint); background: transparent; border: 0; text-decoration: underline; cursor: pointer; padding: 6px 0; }
+.sandbox-box .accounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.sandbox-box .account { background: var(--paper); color: var(--ink); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.sandbox-box .account h3 { margin: 0; font-size: 19px; color: var(--teal-900); }
+.sandbox-box .account p { margin: 0; font-size: 14px; color: var(--ink-dim); flex: 1; }
+.sandbox-box .account .btn { width: 100%; padding: 12px 16px; }
+.sandbox-box .creds { border-top: 1px dashed var(--line); padding-top: 8px; }
+.sandbox-box .cred-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--ink-dim); }
+.sandbox-box .cred-row code { font-size: 12px; color: var(--teal-900); overflow-wrap: anywhere; text-align: left; user-select: all; }
+.sandbox-box .copy { font: inherit; font-size: 11px; border: 0; background: transparent; color: var(--teal-700); text-decoration: underline; cursor: pointer; padding: 0; }
+.shared-eyebrow { margin-top: 8px; }
+@media (max-width: 1000px) { .sandbox-box .accounts { grid-template-columns: 1fr 1fr; } .sandbox-form { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .sandbox-box { padding: 24px 16px; } .sandbox-box .accounts { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .sandbox-box .spinner { animation-duration: 2.4s; } }

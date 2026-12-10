@@ -4,11 +4,11 @@ namespace App\Sandbox\Actions;
 
 use App\Sandbox\Jobs\FillSandboxPool;
 use App\Sandbox\Sandboxes;
+use App\Sandbox\SandboxSignIn;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoAcademySeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Modules\Identity\Models\User;
 use Modules\Platform\Models\Academy;
@@ -16,8 +16,9 @@ use Modules\SharedKernel\Tenancy\TenantContext;
 
 /**
  * Hands a visitor a sandbox: one waiting in the pool if there is one (else one seeded now), its four accounts
- * (office, teacher, guardian, student) each with a new random password, the visitor's language on them, and a
- * one-click sign-in link to the office. Its clock starts now. The pool is filled again in the background.
+ * (office, teacher, guardian, student) each with a new random password and a one-click sign-in link, the visitor's
+ * language on them, and an access token (kept only hashed) for fresh links later (POST /api/v1/public/sandbox/enter).
+ * Its clock starts now. The pool is filled again in the background.
  */
 final class ClaimSandbox
 {
@@ -25,6 +26,7 @@ final class ClaimSandbox
         private readonly SeedSandbox $seed,
         private readonly Sandboxes $sandboxes,
         private readonly TenantContext $tenants,
+        private readonly SandboxSignIn $signIn,
     ) {}
 
     /**
@@ -42,7 +44,9 @@ final class ClaimSandbox
         }
 
         $now = CarbonImmutable::now();
+        $token = Str::random(48);
         $academy->forceFill([
+            'sandbox_token_hash' => self::hash($token),
             'sandbox_claimed_at' => $now, 'sandbox_last_access_at' => $now, 'default_locale' => $lang,
             'sandbox_contact' => array_filter(['name' => $visitor['name'] ?? null, 'email' => $visitor['email'] ?? null, 'lang' => $lang]),
         ])->save();
@@ -68,9 +72,7 @@ final class ClaimSandbox
         }
 
         $base = $this->sandboxes->baseUrl($tenant);
-        $panels = ['owner' => 'admin', 'teacher' => 'teach', 'guardian' => 'my', 'student' => 'my'];
-        $enter = URL::temporarySignedRoute('sandbox.enter', $now->addMinutes((int) config('sandbox.enter_minutes', 15)),
-            ['user' => $accounts['owner']['id']], absolute: false);
+        $panels = SandboxSignIn::PANELS;
 
         return [
             'academy' => ['slug' => $academy->slug, 'name' => $lang === 'en' ? $academy->name_en : $academy->name_ar],
@@ -78,12 +80,20 @@ final class ClaimSandbox
             'accounts' => array_map(fn (string $role) => [
                 'role' => $role, 'email' => $accounts[$role]['email'], 'password' => $accounts[$role]['password'],
                 'login_url' => $base.'/'.$panels[$role].'/login',
+                'enter_url' => $this->signIn->enterUrl($academy, $role),
             ], array_keys($accounts)),
-            'enter_url' => $base.$enter,
+            'token' => $token,
+            'enter_url' => $this->signIn->enterUrl($academy, 'owner'),
             'ttl_hours' => Sandboxes::ttlHours(),
             'expires_at' => $now->addHours(Sandboxes::ttlHours())->toIso8601ZuluString(),
             'source' => $source,
         ];
+    }
+
+    /** How a sandbox's access token is kept. */
+    public static function hash(string $token): string
+    {
+        return hash('sha256', $token);
     }
 
     /** A throwaway account's password needs no more than 10 rounds (four of them are hashed while the visitor waits). */
