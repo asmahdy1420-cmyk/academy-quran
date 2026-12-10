@@ -44,11 +44,36 @@ flutter:
 
   assets:
     - assets/fonts/OFL-AmiriQuran.txt
+    - assets/fonts/OFL-Cairo.txt
+    - assets/fonts/OFL-PlusJakartaSans.txt
 
-  # The Quran's own face for its text (OFL, see assets/fonts/OFL-AmiriQuran.txt).
-  # The brand faces (Cairo for Arabic, Plus Jakarta Sans for Latin) are named in the theme; until their OFL
-  # files are added under assets/fonts/ and declared here, Flutter falls back to the platform's font.
+  # The Quran's own face for its text, and the brand faces: Cairo for Arabic, Plus Jakarta Sans for Latin
+  # (all OFL, see assets/fonts/OFL-*.txt). Static weights 400-800, the ones the theme uses.
   fonts:
     - family: AmiriQuran
       fonts:
         - asset: assets/fonts/AmiriQuran-Regular.ttf
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Cairo-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Cairo-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Cairo-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Cairo-ExtraBold.ttf
+          weight: 800
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800
