@@ -51,8 +51,6 @@ flutter test
 
 ## Not done yet
 
-- The brand fonts (Cairo, Plus Jakarta Sans) are named in the theme but their font files are not bundled: add the
-  OFL `.ttf` files under `assets/fonts/` and declare them in `pubspec.yaml` (until then the platform's font shows).
 - No push notifications (the LMS used Firebase); the app reloads on the live socket (`GET realtime`) instead.
 - App icons and splash are Flutter's defaults.
 - Package / bundle id: `tech.progma.rattil`.
