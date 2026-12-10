@@ -8,4 +8,11 @@ return [
         'middle' => 'Hi :name',
         'teen' => 'Hello :name',
     ],
+    'next' => [
+        'title' => 'Next lessons',
+        'with' => 'with :teacher',
+        'today' => 'Today',
+        'live' => 'On now',
+        'none' => 'No lessons in the next two weeks.',
+    ],
 ];

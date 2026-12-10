@@ -9,9 +9,16 @@ use Modules\Catalog\Actions\SaveSubject;
 use Modules\Curriculum\Actions\PublishVersion;
 use Modules\Curriculum\Actions\SaveNode;
 use Modules\Curriculum\Actions\SaveProgram;
+use Modules\Curriculum\Contracts\CurriculumApi;
 use Modules\Curriculum\Models\Program;
+use Modules\Enrollment\Contracts\EnrollmentApi;
 use Modules\Identity\Enums\Role;
 use Modules\Identity\Models\User;
+use Modules\Learning\Actions\ReviewHomework;
+use Modules\Learning\Actions\SubmitHomework;
+use Modules\Learning\Actions\SubmitSessionReport;
+use Modules\Learning\Models\Homework;
+use Modules\Learning\Models\SessionReport;
 use Modules\People\Contracts\PeopleApi;
 use Modules\Platform\Actions\Plans\ChangeAcademyPlan;
 use Modules\Platform\Models\Academy;
@@ -74,6 +81,15 @@ final class DemoAcademySeeder extends Seeder
     private const JUZ_AMMA = [
         ['قصار السور (١)', 'Short surahs (1)', ['الفاتحة', 'الناس والفلق', 'الإخلاص والمسد', 'النصر والكافرون']],
         ['قصار السور (٢)', 'Short surahs (2)', ['الكوثر والماعون', 'قريش والفيل', 'الهمزة والعصر', 'التكاثر والقارعة']],
+    ];
+
+    /** What the teachers write to the learner after a lesson, in turn. */
+    private const NOTES = [
+        'تلاوة جميلة وحفظ متقن، بارك الله فيك. ركّز على مدّ المنفصل.',
+        'حفظ جيد، وتحتاج إلى مراجعة الآيات الأخيرة مرة أخرى قبل الحصة القادمة.',
+        'أحسنت في المراجعة اليوم، وانتبه لمخارج الحروف الحلقية.',
+        'تقدّم واضح هذا الأسبوع. استمر على ورد المراجعة اليومي.',
+        'ممتاز! أتقنت المقطع كاملًا دون أخطاء.',
     ];
 
     /** Where the accounts of the academy being filled end. */
@@ -181,7 +197,82 @@ final class DemoAcademySeeder extends Seeder
 
         $this->held($now);
 
-        $this->call([DemoQuranSeeder::class, DemoHifzSeeder::class, DemoMistakesSeeder::class, DemoQuranPlansSeeder::class]);
+        $this->call([DemoQuranSeeder::class, DemoHifzSeeder::class, DemoQuranPlansSeeder::class]);
+
+        $this->reports($now);
+        // The mistakes notebook marks words in the lessons reported on.
+        $this->call(DemoMistakesSeeder::class);
+    }
+
+    /**
+     * The teachers' reports on the lessons held, written two hours after each, and homework from the last ones:
+     * marked, handed in and waiting for the teacher, and one still to do. Each teacher's last lesson is left
+     * for them to write. Only into an academy with no report written yet (DemoCatchUpSeeder runs it on every deploy).
+     */
+    public function reports(CarbonImmutable $now): void
+    {
+        if (SessionReport::query()->whereIn('status', ['submitted', 'reviewed'])->exists()) {
+            return;
+        }
+        $due = SessionReport::query()->where('status', 'due')->where('kind', 'lesson')->orderBy('session_starts_at')->get();
+        $last = $due->groupBy('teacher_id')->map(fn ($reports) => $reports->last()->session_id);
+        $toWrite = $due->reject(fn (SessionReport $r) => $r->session_id === $last[$r->teacher_id])->groupBy('student_id');
+        $lessons = [];
+        try {
+            foreach ($toWrite as $reports) {
+                $count = $reports->count();
+                foreach ($reports->values() as $k => $report) {
+                    $nodes = $lessons[$report->enrollment_id] ??= $this->lessonsOf($report->enrollment_id);
+                    $written = CarbonImmutable::parse($report->session_starts_at)->addHours(2);
+                    CarbonImmutable::setTestNow($written->min($now));
+                    // The last three bring homework: the oldest marked, then one handed in, then one to do.
+                    $homework = match ($count - $k) {
+                        3 => ['title' => 'مراجعة ما حُفظ اليوم', 'instructions' => 'اقرأ ما حفظته اليوم ثلاث مرات، واكتب الآيات التي تحتاج إلى تثبيت.', 'accepts' => 'text', 'due_days' => 3],
+                        2 => ['title' => 'كتابة آيات السورة من الحفظ', 'instructions' => 'اكتب السورة من حفظك ثم قارنها بالمصحف.', 'accepts' => 'text', 'due_days' => 3],
+                        1 => ['title' => 'تسميع المقطع الجديد', 'instructions' => 'سجّل تلاوتك للمقطع الجديد مرتين قبل الحصة القادمة.', 'accepts' => 'any', 'due_days' => 7],
+                        default => null,
+                    };
+                    $report = app(SubmitSessionReport::class)->handle($report, $report->teacher_id, [
+                        'engagement' => [5, 4, 5, 4, 5][$k % 5],
+                        'overall' => [4, 5, 4, 3, 5][$k % 5],
+                        'notes_for_student' => self::NOTES[$k % count(self::NOTES)],
+                        'items' => $nodes === [] ? [] : [[
+                            'node_id' => $nodes[min(intdiv($k, 2), count($nodes) - 1)],
+                            'outcome' => $k === 3 ? 'needs_review' : ($k % 2 === 0 ? 'practiced' : 'mastered'),
+                            'score' => [4, 5, 4, 3, 5][$k % 5],
+                        ]],
+                        'homework' => $homework,
+                    ]);
+                    $this->handIn($report->homework()->first(), $count - $k, $written, $now);
+                }
+            }
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    /** Homework from the third-last report is handed in a day later and marked the day after; the second-last's is only handed in. */
+    private function handIn(?Homework $homework, int $fromEnd, CarbonImmutable $written, CarbonImmutable $now): void
+    {
+        if ($homework === null || $fromEnd < 2) {
+            return;
+        }
+        CarbonImmutable::setTestNow($written->addDay()->min($now->subHours(3)));
+        app(SubmitHomework::class)->handle($homework, $homework->student_id, $fromEnd === 3
+            ? 'قرأت ما حفظته ثلاث مرات. الآيتان الثالثة والرابعة تحتاجان إلى تثبيت.'
+            : 'كتبت السورة من حفظي وراجعتها على المصحف، وأخطأت في كلمة واحدة وصححتها.', null);
+        if ($fromEnd === 3) {
+            CarbonImmutable::setTestNow($written->addDays(2)->min($now->subHour()));
+            app(ReviewHomework::class)->handle($homework->refresh(), $homework->teacher_id, 5, 'أحسنت، ثبّت الآيتين بالتكرار قبل النوم.');
+        }
+    }
+
+    /** @return list<string> the lessons of the course's program, in order (none for a course without one) */
+    private function lessonsOf(?string $enrollmentId): array
+    {
+        $version = $enrollmentId === null ? null : app(EnrollmentApi::class)->find($enrollmentId)?->curriculumVersionId;
+
+        return $version === null ? [] : array_map(fn ($node) => $node->id, app(CurriculumApi::class)->tree($version)->lessons());
     }
 
     /** Every lesson already over: the teacher and the learners came in on time, and the sweep closed it. */

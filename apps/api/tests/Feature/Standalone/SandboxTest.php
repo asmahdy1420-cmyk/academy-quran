@@ -294,3 +294,34 @@ it('switches role in one click inside a sandbox, for whoever entered it, and now
     $this->createAcademy(['slug' => 'noor']);
     $this->withCookie(SandboxSignIn::COOKIE, $academyId)->post('http://noor.lms.test/sandbox/switch/owner')->assertForbidden();
 });
+
+it('fills the whole product: written reports, homework in each state, and the family home\'s cards', function () {
+    $sandbox = claimedSandbox();
+    $academy = sandboxAcademy($sandbox);
+    $by = fn (string $table, string $column) => app(TenantContext::class)->run($academy->toTenantRef(),
+        fn () => DB::table($table)->selectRaw("{$column}, count(*) as n")->groupBy($column)->pluck('n', $column)->all());
+
+    // Reports written on every lesson held but each teacher's last; homework marked, handed in, and to do.
+    $reports = $by('session_reports', 'status');
+    expect($reports['submitted'] ?? 0)->toBeGreaterThan(20)->and($reports['due'] ?? 0)->toBeGreaterThan(0)
+        ->and(array_keys($by('homework', 'status')))->toEqualCanonicalizing(['assigned', 'submitted', 'reviewed']);
+
+    // The guardian's home: the next lessons, homework to do and the last report; the reports and homework pages too.
+    $base = $sandbox['urls']['base'];
+    $this->get(collect($sandbox['accounts'])->firstWhere('role', 'guardian')['enter_url'])->assertRedirect("{$base}/my");
+    $this->get("{$base}/my")->assertOk()->assertSee(__('family.next.title'))->assertSee(__('learning::family.home.last_report'))
+        ->assertDontSee(__('family.next.none'))->assertDontSee(__('learning::family.home.no_report'))->assertDontSee(__('learning::family.home.homework_none'));
+    $this->get("{$base}/my/reports")->assertOk()->assertDontSee(__('learning::family.reports.none'));
+    $this->get("{$base}/my/homework")->assertOk()->assertSee('تسميع المقطع الجديد');
+});
+
+it('leaves a sandbox still in the pool to its seeding when sweeping lessons', function () {
+    $pooled = app(SeedSandbox::class)->handle();
+    app(TenantContext::class)->clear();
+    $count = fn () => app(TenantContext::class)->run($pooled->toTenantRef(), fn () => DB::table('sessions')->where('status', 'scheduled')->count());
+    $before = $count();
+
+    CarbonImmutable::setTestNow(CarbonImmutable::now()->addWeeks(4));
+    $this->artisan('lessons:sweep')->assertSuccessful();
+    expect($count())->toBe($before);
+});
