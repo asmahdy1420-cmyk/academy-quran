@@ -61,6 +61,18 @@ Migrations run on the `api` container's start. Back up first:
 docker compose -f docker-compose.prod.yml exec postgres pg_dump -U postgres rattil | gzip > rattil-$(date +%F).sql.gz
 ```
 
+## Daily backups (as set up on rattil.progma.tech)
+
+`/usr/local/bin/rattil-backup` dumps the `rattil` database from `rattil-postgres-1` to
+`/var/backups/rattil/rattil-YYYY-MM-DD.sql.gz` and deletes dumps older than 14 days. `/etc/cron.d/rattil-backup`
+runs it every day at 01:30 UTC; its log is `/var/log/rattil-backup.log`. To restore:
+
+```bash
+zcat /var/backups/rattil/rattil-YYYY-MM-DD.sql.gz | docker exec -i rattil-postgres-1 psql -U postgres -d rattil
+```
+
+The dumps sit on the same server: copy them off it too (or rely on Hostinger's weekly VPS backup).
+
 ## Where things are
 
 | Address | What |
