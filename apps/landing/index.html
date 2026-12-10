@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri+Quran&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1">
+  <link rel="stylesheet" href="styles.css?v=2">
   <script>
     // The remembered language before the first paint, so an English visitor never sees the page flip.
     (function () { try { var l = localStorage.getItem('rattil-lang'); if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; } } catch (e) {} })();
@@ -30,6 +30,7 @@
       <a href="#features" data-i18n="nav.features">المزايا</a>
       <a href="#how" data-i18n="nav.how">كيف تعمل</a>
       <a href="#who" data-i18n="nav.who">لمن</a>
+      <a href="#try" data-i18n="nav.try">جرّب بنفسك</a>
     </nav>
     <div class="nav-actions">
       <button class="lang" id="lang-toggle" type="button" aria-label="Language">English</button>
@@ -48,7 +49,7 @@
       <p class="lead" data-i18n="hero.lead">رتّل يتابع مع المعلم ما حفظه كل طالب وما يراجعه اليوم، ويضع المصحف أمام الاثنين في الحصة، ويسجّل الأخطاء في دفتر يعود إليه الطالب، ويرتّب المناهج والاختبارات والشهادات. والأسرة ترى ذلك كله من التطبيق.</p>
       <div class="hero-actions">
         <a class="btn btn-primary demo-link" href="#demo" data-i18n="hero.cta">اطلب عرضًا تجريبيًا</a>
-        <a class="btn btn-ghost" href="#features" data-i18n="hero.more">شاهد المزايا</a>
+        <a class="btn btn-ghost" href="#try" data-i18n="hero.try">جرّب الآن بنفسك</a>
       </div>
       <ul class="hero-points">
         <li data-i18n="hero.p1">عربي من الأساس، وبالإنجليزية أيضًا</li>
@@ -147,6 +148,35 @@
   </div>
 </section>
 
+<section id="try" class="section tint">
+  <div class="container">
+    <p class="eyebrow" data-i18n="try.eyebrow">نسخة تجريبية مفتوحة</p>
+    <h2 class="section-title" data-i18n="try.title">ادخل وجرّب رتّل بنفسك</h2>
+    <p class="section-lead" data-i18n="try.lead">أكاديمية تجريبية ببيانات وهمية: اختر دورًا وادخل بالحساب المكتوب تحته. كلمة المرور لكل الحسابات: password</p>
+    <div class="try-grid">
+      <div class="try-card">
+        <h3 data-i18n="try.1t">إدارة الأكاديمية</h3>
+        <p data-i18n="try.1">الطلاب والمعلمون والحصص والحلقات وتقدّم الحفظ.</p>
+        <p class="cred" dir="ltr"><code dir="ltr">owner@demo.test</code> · <code dir="ltr">password</code></p>
+        <a class="btn btn-primary btn-sm" href="https://office.rattil.progma.tech/admin/login" rel="noopener" data-i18n="try.open">افتح</a>
+      </div>
+      <div class="try-card">
+        <h3 data-i18n="try.2t">المعلم</h3>
+        <p data-i18n="try.2">حصص اليوم، والمصحف المشترك، وتقرير الحصة.</p>
+        <p class="cred" dir="ltr"><code dir="ltr">nour@demo.test</code> · <code dir="ltr">password</code></p>
+        <a class="btn btn-primary btn-sm" href="https://office.rattil.progma.tech/teach/login" rel="noopener" data-i18n="try.open">افتح</a>
+      </div>
+      <div class="try-card">
+        <h3 data-i18n="try.3t">ولي الأمر</h3>
+        <p data-i18n="try.3">خريطة حفظ الابن، ودفتر الأخطاء، والتقارير والشهادات.</p>
+        <p class="cred" dir="ltr"><code dir="ltr">yousef.guardian@demo.test</code> · <code dir="ltr">password</code></p>
+        <a class="btn btn-primary btn-sm" href="https://app.rattil.progma.tech" rel="noopener" data-i18n="try.open">افتح</a>
+      </div>
+    </div>
+    <p class="try-note" data-i18n="try.note">البيانات وهمية، وتعود كما كانت كل ليلة، فجرّب بلا قلق.</p>
+  </div>
+</section>
+
 <section id="demo" class="section cta">
   <div class="container cta-box">
     <h2 data-i18n="demo.title">جرّب رتّل مع أكاديميتك</h2>
@@ -169,6 +199,6 @@
   </div>
 </footer>
 
-<script src="i18n.js?v=1"></script>
+<script src="i18n.js?v=2"></script>
 </body>
 </html>

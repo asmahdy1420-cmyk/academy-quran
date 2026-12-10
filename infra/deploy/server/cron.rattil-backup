@@ -1,0 +1,2 @@
+# Rattil: daily database dump at 01:30 UTC (04:30 Istanbul), see /usr/local/bin/rattil-backup
+30 1 * * * root /usr/local/bin/rattil-backup >> /var/log/rattil-backup.log 2>&1
