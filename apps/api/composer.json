@@ -1,0 +1,91 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "progma/quran-api",
+    "type": "project",
+    "description": "The Quran academy app by Progma Tech: hifz map and daily review, shared mushaf, mistakes notebook, recitation check, programs and plans, exams and certificates.",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.3",
+        "brick/money": "^0.15.2",
+        "chillerlan/php-qrcode": "^5.0",
+        "dedoc/scramble": "^0.13",
+        "filament/filament": "^5.9",
+        "laravel/framework": "^13.17",
+        "laravel/reverb": "^1.12",
+        "laravel/sanctum": "^4.0",
+        "laravel/tinker": "^3.0"
+    },
+    "require-dev": {
+        "fakerphp/faker": "^1.23",
+        "laravel/pint": "^1.27",
+        "mockery/mockery": "^1.6",
+        "nunomaduro/collision": "^8.6",
+        "pestphp/pest": "^4.7",
+        "pestphp/pest-plugin-laravel": "^4.1",
+        "phpunit/phpunit": "^12.5.12"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "Database\\Seeders\\": "database/seeders/",
+            "Modules\\SharedKernel\\": "modules/SharedKernel/src/",
+            "Modules\\Platform\\": "modules/Platform/src/",
+            "Modules\\Platform\\Database\\Seeders\\": "modules/Platform/database/seeders/",
+            "Modules\\Platform\\Database\\Factories\\": "modules/Platform/database/factories/",
+            "Modules\\Identity\\": "modules/Identity/src/",
+            "Modules\\Identity\\Database\\Factories\\": "modules/Identity/database/factories/",
+            "Modules\\Communication\\": "modules/Communication/src/",
+            "Modules\\Catalog\\": "modules/Catalog/src/",
+            "Modules\\People\\": "modules/People/src/",
+            "Modules\\Curriculum\\": "modules/Curriculum/src/",
+            "Modules\\Enrollment\\": "modules/Enrollment/src/",
+            "Modules\\Scheduling\\": "modules/Scheduling/src/",
+            "Modules\\Learning\\": "modules/Learning/src/",
+            "Modules\\Classroom\\": "modules/Classroom/src/",
+            "Modules\\Quran\\": "modules/Quran/src/",
+            "Modules\\Quran\\Database\\Seeders\\": "modules/Quran/database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi",
+            "@php artisan filament:upgrade"
+        ],
+        "migrate": [
+            "@php artisan migrate --database=pgsql_owner --force"
+        ],
+        "test": [
+            "@php artisan config:clear --ansi",
+            "@php vendor/bin/pest"
+        ],
+        "lint": [
+            "@php vendor/bin/pint --test"
+        ],
+        "demo": [
+            "@php artisan migrate:fresh --database=pgsql_owner --force",
+            "@php artisan db:seed --force"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "dont-discover": []
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

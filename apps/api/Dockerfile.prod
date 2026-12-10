@@ -1,0 +1,21 @@
+# Production image of the API and the back office: FrankenPHP serving public/, no dev packages, config cached at start.
+# Built by infra/deploy/docker-compose.prod.yml; the same image runs the queue worker, the scheduler and Reverb.
+FROM composer:2 AS vendor
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader --ignore-platform-reqs
+COPY . .
+RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scripts
+
+FROM dunglas/frankenphp:1-php8.3-bookworm
+RUN install-php-extensions pdo_pgsql pgsql intl zip bcmath pcntl redis opcache
+ENV SERVER_NAME=":8000" APP_ENV=production APP_DEBUG=false
+WORKDIR /app
+COPY --from=vendor /app /app
+COPY infra-entrypoint.sh /usr/local/bin/rattil-entrypoint
+RUN chmod +x /usr/local/bin/rattil-entrypoint \
+    && mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache
+EXPOSE 8000
+ENTRYPOINT ["rattil-entrypoint"]
+CMD ["frankenphp", "php-server", "--root", "/app/public", "--listen", ":8000"]

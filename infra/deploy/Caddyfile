@@ -1,0 +1,13 @@
+# The back office and the API on OFFICE_HOST (with Reverb's websocket under /app), the portal on APP_HOST.
+# Caddy gets and renews both certificates itself: point both DNS names at the server first.
+{$OFFICE_HOST} {
+	encode zstd gzip
+	@ws path /app/* /apps/*
+	reverse_proxy @ws reverb:8080
+	reverse_proxy api:8000
+}
+
+{$APP_HOST} {
+	encode zstd gzip
+	reverse_proxy web:3000
+}

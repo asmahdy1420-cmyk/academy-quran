@@ -10,8 +10,6 @@ use Modules\Identity\Enums\Role;
 use Modules\Identity\Models\User;
 use Modules\People\Contracts\PeopleApi;
 use Modules\Platform\Actions\Plans\ChangeAcademyPlan;
-use Modules\Platform\Filament\Console\Pages\QuranConsole;
-use Modules\Platform\Models\PlatformAdmin;
 use Modules\Platform\Models\SaasPlan;
 use Modules\Quran\Actions\Exams\BookQuranExam;
 use Modules\Quran\Actions\Lessons\RecordQuranLesson;
@@ -341,20 +339,4 @@ it('opens the Quran\'s messages on their screens', function () {
     expect($links->resolve(['screen' => 'quran_exam', 'id' => $exam->id], 'academy'))->toContain("/admin/quran/exams/{$exam->id}/result");
     $this->actingAs($this->guardian);
     expect($links->resolve(['screen' => 'quran_exam', 'id' => $exam->id], 'family'))->toContain('/my/hifz');
-});
-
-it('lists in the console the academies whose plan has the Quran, and leaves the fetch to owners', function () {
-    $this->clearTenant();
-    $admin = PlatformAdmin::query()->create(['name' => 'Huda', 'email' => 'huda@company.example', 'password' => 'a-long-password']);
-    app()->setLocale('en');
-    Filament::setCurrentPanel('console');
-    $this->actingAs($admin, 'platform');
-    $page = Livewire::test(QuranConsole::class)->assertOk()->assertSee('Academies with the Quran')->assertSee(__('platform::console.quran.owners'));
-    expect(collect($page->instance()->academies['on'])->firstWhere('id', $this->academy->id))->toMatchArray(['how' => 'no_plan']);
-
-    $plan = SaasPlan::query()->create(['code' => 'no-quran', 'name_ar' => 'باقة', 'name_en' => 'Basic', 'features' => []]);
-    app(ChangeAcademyPlan::class)->handle($this->academy->id, $plan->id, 'For this test');
-    $page = Livewire::test(QuranConsole::class);
-    expect(collect($page->instance()->academies['on'])->pluck('id'))->not->toContain($this->academy->id)
-        ->and($page->instance()->academies['off'])->toBeGreaterThanOrEqual(1);
 });

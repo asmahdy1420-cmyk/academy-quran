@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>رتّل · منصة أكاديميات القرآن</title>
+  <meta name="description" content="رتّل منصة لأكاديميات تحفيظ القرآن: خريطة حفظ لكل طالب، ومراجعة يومية، ومصحف مشترك في الحصة، ودفتر أخطاء، ومناهج وخطط، واختبارات وشهادات.">
+  <meta property="og:title" content="Rattil · رتّل">
+  <meta property="og:description" content="The platform for Quran academies: every student's hifz on one page.">
+  <meta property="og:image" content="assets/shots/en/hifz-map.jpg">
+  <link rel="icon" href="assets/rattil-icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri+Quran&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=1">
+  <script>
+    // The remembered language before the first paint, so an English visitor never sees the page flip.
+    (function () { try { var l = localStorage.getItem('rattil-lang'); if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; } } catch (e) {} })();
+  </script>
+</head>
+<body>
+
+<header class="nav">
+  <div class="container nav-row">
+    <a class="brand" href="#top" aria-label="Rattil">
+      <img src="assets/rattil-icon.svg" alt="" width="36" height="36">
+      <span class="brand-name"><span class="ar-only">رتّل</span><span class="en-only">Rattil</span></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#features" data-i18n="nav.features">المزايا</a>
+      <a href="#how" data-i18n="nav.how">كيف تعمل</a>
+      <a href="#who" data-i18n="nav.who">لمن</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="lang" id="lang-toggle" type="button" aria-label="Language">English</button>
+      <a class="btn btn-primary btn-sm demo-link" href="#demo" data-i18n="nav.demo">اطلب عرضًا</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow" data-i18n="hero.eyebrow">لأكاديميات وحلقات تحفيظ القرآن</p>
+      <h1 data-i18n-html="hero.title">حفظ كل طالب<br>في <em>صفحة واحدة</em>.</h1>
+      <p class="lead" data-i18n="hero.lead">رتّل يتابع مع المعلم ما حفظه كل طالب وما يراجعه اليوم، ويضع المصحف أمام الاثنين في الحصة، ويسجّل الأخطاء في دفتر يعود إليه الطالب، ويرتّب المناهج والاختبارات والشهادات. والأسرة ترى ذلك كله من التطبيق.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary demo-link" href="#demo" data-i18n="hero.cta">اطلب عرضًا تجريبيًا</a>
+        <a class="btn btn-ghost" href="#features" data-i18n="hero.more">شاهد المزايا</a>
+      </div>
+      <ul class="hero-points">
+        <li data-i18n="hero.p1">عربي من الأساس، وبالإنجليزية أيضًا</li>
+        <li data-i18n="hero.p2">حصص فردية وحلقات</li>
+        <li data-i18n="hero.p3">ويب وتطبيق للجوال</li>
+      </ul>
+    </div>
+    <figure class="hero-shot">
+      <div class="frame"><img class="shot" data-shot="hifz-map" src="assets/shots/ar/hifz-map.jpg" alt="خريطة حفظ طالب" data-i18n-alt="shots.hifz-map"></div>
+      <figcaption class="verse" lang="ar">﴿وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا﴾</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="strip">
+  <div class="container strip-row">
+    <div><strong data-i18n="strip.1t">٦٠٤ صفحة</strong><span data-i18n="strip.1">خريطة الحفظ على صفحات المصحف</span></div>
+    <div><strong data-i18n="strip.2t">جديد · قريب · بعيد</strong><span data-i18n="strip.2">ورد كل حصة بأجزائه الثلاثة</span></div>
+    <div><strong data-i18n="strip.3t">مراجعة يومية</strong><span data-i18n="strip.3">على طريقة التكرار المتباعد</span></div>
+    <div><strong data-i18n="strip.4t">شهادات موثّقة</strong><span data-i18n="strip.4">برمز تحقق لكل شهادة</span></div>
+  </div>
+</section>
+
+<section id="features" class="section">
+  <div class="container">
+    <p class="eyebrow" data-i18n="features.eyebrow">المزايا</p>
+    <h2 class="section-title" data-i18n="features.title">كل ما تحتاجه الحلقة، من أول آية إلى الشهادة</h2>
+
+    <div class="feature" data-shot-host>
+      <div class="feature-copy">
+        <h3 data-i18n="f1.title">خريطة الحفظ</h3>
+        <p data-i18n="f1.body">كل صفحة من صفحات المصحف بلون قوّتها عند الطالب: محفوظة جيدًا، أو تحتاج مراجعة، أو لم تُحفظ بعد. يرى المعلم والأسرة الصورة كاملة في نظرة واحدة، جزءًا جزءًا.</p>
+      </div>
+      <div class="frame"><img class="shot" data-shot="hifz-map" src="assets/shots/ar/hifz-map.jpg" alt="" loading="lazy"></div>
+    </div>
+
+    <div class="feature flip">
+      <div class="feature-copy">
+        <h3 data-i18n="f2.title">مصحف مشترك في الحصة</h3>
+        <p data-i18n="f2.body">يفتح المعلم والطالب الصفحة نفسها في الحصة. يضع المعلم علامة على الكلمة التي أخطأ فيها الطالب أو تردّد، فتنتقل إلى دفتر الأخطاء تلقائيًا.</p>
+      </div>
+      <div class="frame"><img class="shot" data-shot="mushaf" src="assets/shots/ar/mushaf.jpg" alt="" loading="lazy"></div>
+    </div>
+
+    <div class="feature">
+      <div class="feature-copy">
+        <h3 data-i18n="f3.title">الورد والمراجعة اليومية</h3>
+        <p data-i18n="f3.body">لكل طالب خطة على منهج جاهز أو من تصميم الأكاديمية: كم يحفظ في الحصة، وما يراجعه من القريب والبعيد. والمراجعة اليومية تختار له الصفحات التي توشك أن تُنسى.</p>
+      </div>
+      <div class="frame"><img class="shot" data-shot="review" src="assets/shots/ar/review.jpg" alt="" loading="lazy"></div>
+    </div>
+
+    <div class="feature flip">
+      <div class="feature-copy">
+        <h3 data-i18n="f4.title">تقرير الحصة في دقيقة</h3>
+        <p data-i18n="f4.body">بعد كل حصة يسجّل المعلم ما سُمّع وعدد الأخطاء في كل جزء، ويرسل واجب التسميع. يصل التقرير إلى الأسرة، ويتحرك الطالب في خطته وحده.</p>
+      </div>
+      <div class="frame"><img class="shot" data-shot="lesson" src="assets/shots/ar/lesson.jpg" alt="" loading="lazy"></div>
+    </div>
+
+    <div class="feature">
+      <div class="feature-copy">
+        <h3 data-i18n="f5.title">الاختبارات والشهادات</h3>
+        <p data-i18n="f5.body">حين يبلغ الطالب محطة في خطته يقترح رتّل اختبارًا مع معلم آخر. تُحسب الدرجة من الأخطاء، وتصدر الشهادة برقم ورمز تحقق يفتحه أي أحد.</p>
+      </div>
+      <div class="frame"><img class="shot" data-shot="exams" src="assets/shots/ar/exams.jpg" alt="" loading="lazy"></div>
+    </div>
+
+    <div class="feature flip">
+      <div class="feature-copy">
+        <h3 data-i18n="f6.title">الحصص والحلقات والحضور</h3>
+        <p data-i18n="f6.body">حصص فردية أو حلقات بعدد مقاعد، بمواعيد أسبوعية لا تتعارض. يدخل الطالب من رابط معلمه في Zoom أو Google Meet، ويُسجَّل الحضور والغياب وحده.</p>
+      </div>
+      <div class="frame"><img class="shot" data-shot="lessons" src="assets/shots/ar/lessons.jpg" alt="" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="section tint">
+  <div class="container">
+    <p class="eyebrow" data-i18n="how.eyebrow">كيف تعمل</p>
+    <h2 class="section-title" data-i18n="how.title">ثلاث خطوات وتبدأ الحلقة</h2>
+    <ol class="steps">
+      <li><span class="n">١</span><h3 data-i18n="how.1t">أضف المعلمين والطلاب</h3><p data-i18n="how.1">ومعهم أولياء الأمور، ثم سجّل كل طالب مع معلمه أو في حلقة بمواعيدها.</p></li>
+      <li><span class="n">٢</span><h3 data-i18n="how.2t">اختر المنهج</h3><p data-i18n="how.2">جزء عمّ بالتلقين، أو القرآن كاملًا من الناس، أو القاعدة النورانية، أو منهجك الخاص.</p></li>
+      <li><span class="n">٣</span><h3 data-i18n="how.3t">علّم وتابع</h3><p data-i18n="how.3">المعلم يسمّع ويسجّل، ورتّل يحدّث الخريطة والخطة والمراجعة، والأسرة تتابع من التطبيق.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="who" class="section">
+  <div class="container who-grid">
+    <div class="who-card"><h3 data-i18n="who.1t">للأكاديميات</h3><p data-i18n="who.1">لوحة للإدارة فيها الطلاب والمعلمون والحصص والحلقات، وتقدّم كل طالب في الحفظ.</p></div>
+    <div class="who-card"><h3 data-i18n="who.2t">للمعلمين</h3><p data-i18n="who.2">حصص اليوم، وورد كل طالب جاهز قبل أن يبدأ، وتقرير يُكتب في دقيقة.</p></div>
+    <div class="who-card"><h3 data-i18n="who.3t">للطلاب والأسر</h3><p data-i18n="who.3">ورد اليوم والمراجعة، والمصحف ودفتر الأخطاء، والتقارير والشهادات، على الويب والجوال.</p></div>
+  </div>
+</section>
+
+<section id="demo" class="section cta">
+  <div class="container cta-box">
+    <h2 data-i18n="demo.title">جرّب رتّل مع أكاديميتك</h2>
+    <p data-i18n="demo.body">راسلنا ونرتّب لك عرضًا على بيانات تجريبية، ونجهّز أكاديميتك بمعلميها وطلابها.</p>
+    <a class="btn btn-light demo-mail" href="mailto:rattil@progma.tech?subject=Rattil%20demo" data-i18n="demo.cta">اطلب عرضًا بالبريد</a>
+    <p class="mail"><a class="demo-mail-text" href="mailto:rattil@progma.tech">rattil@progma.tech</a></p>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="container foot-row">
+    <div class="brand small">
+      <img src="assets/rattil-icon.svg" alt="" width="28" height="28">
+      <span><span class="ar-only">رتّل</span><span class="en-only">Rattil</span></span>
+    </div>
+    <p class="by"><span data-i18n="foot.by">من</span> <a href="https://progma.tech" rel="noopener"><img src="assets/progma-logo.png" alt="" height="20"> Progma Tech</a> · <span data-i18n="foot.city">إسطنبول</span></p>
+    <p class="copy">© <span id="year">2026</span> Progma Tech</p>
+  </div>
+</footer>
+
+<script src="i18n.js?v=1"></script>
+</body>
+</html>

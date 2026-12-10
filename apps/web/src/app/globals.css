@@ -1,0 +1,173 @@
+@import 'tailwindcss';
+
+/*
+ * The product's look (lib/brand.ts): its colours arrive as --brand,
+ * --accent, --attention, --danger, --info, --neutral and --background on
+ * <html> ([locale]/layout.tsx), and every screen uses these tokens, never a
+ * hard-coded colour. Tints are mixed from them. Arabic is set in Cairo,
+ * Latin in Plus Jakarta Sans.
+ */
+@theme {
+  --color-brand: var(--brand);
+  --color-brand-strong: color-mix(in oklab, var(--brand) 82%, black);
+  --color-brand-soft: color-mix(in oklab, var(--brand) 10%, white);
+  --color-brand-line: color-mix(in oklab, var(--brand) 28%, white);
+  --color-accent: var(--accent);
+  --color-accent-soft: color-mix(in oklab, var(--accent) 12%, white);
+  --color-attention: var(--attention);
+  --color-attention-soft: color-mix(in oklab, var(--attention) 14%, white);
+  --color-danger: var(--danger);
+  --color-danger-soft: color-mix(in oklab, var(--danger) 10%, white);
+  --color-info: var(--info);
+  --color-info-soft: color-mix(in oklab, var(--info) 12%, white);
+  --color-ink: color-mix(in oklab, var(--neutral) 30%, #1c1917);
+  --color-muted: var(--neutral);
+  --color-line: color-mix(in oklab, var(--neutral) 18%, white);
+  --color-paper: var(--background);
+  --color-group: color-mix(in oklch, var(--info) 62%, var(--brand));
+  --color-group-strong: color-mix(in oklab, var(--color-group) 78%, black);
+  --color-group-soft: color-mix(in oklab, var(--color-group) 11%, white);
+  --color-group-line: color-mix(in oklab, var(--color-group) 34%, white);
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
+  --font-sans: 'Plus Jakarta Sans Variable', 'Cairo Variable', system-ui, sans-serif;
+  --font-heading: 'Plus Jakarta Sans Variable', 'Cairo Variable', system-ui, sans-serif;
+}
+
+/* Arabic pages: Cairo first (its Latin too), so a line never mixes two families for Arabic words. */
+html[lang='ar'] {
+  --font-sans: 'Cairo Variable', 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-heading: 'Cairo Variable', 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+}
+
+/*
+ * The Quran's words (the shared mushaf, the mistakes notebook) in Amiri Quran,
+ * whose variable only those parts carry (components/mushaf/font.ts); inline,
+ * so the utility reads it on the element itself.
+ */
+@theme inline {
+  --font-quran: var(--font-amiri-quran), 'Amiri Quran', serif;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--color-paper);
+}
+
+h1, h2, h3 {
+  font-family: var(--font-heading);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* Motion: things come in gently, and only when the person allows motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .appear {
+    animation: appear 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .stagger > * {
+    animation: appear 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .stagger > *:nth-child(2) { animation-delay: 50ms; }
+  .stagger > *:nth-child(3) { animation-delay: 100ms; }
+  .stagger > *:nth-child(4) { animation-delay: 150ms; }
+  .stagger > *:nth-child(5) { animation-delay: 200ms; }
+  .stagger > *:nth-child(n + 6) { animation-delay: 240ms; }
+  .lift {
+    transition: transform 160ms ease, box-shadow 160ms ease;
+  }
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px -12px color-mix(in oklab, var(--neutral) 45%, transparent);
+  }
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A bar that fills from the start (the reading side). */
+  .bar-fill {
+    animation: bar-fill 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    transform-origin: left;
+  }
+  [dir='rtl'] .bar-fill {
+    transform-origin: right;
+  }
+}
+
+@keyframes bar-fill {
+  from { transform: scaleX(0); }
+}
+
+/*
+ * A student's own look (FamilyView::stage of the person signed in): rounder
+ * corners for the younger ones. Fonts and colours stay the product's.
+ */
+@theme {
+  --color-reward: #f2b53a;
+  --color-reward-soft: #fff1cc;
+}
+
+[data-stage='kids'] {
+  --radius-card: 1.625rem;
+  --radius-control: 1.125rem;
+  font-size: 16px;
+}
+
+[data-stage='middle'] {
+  --radius-card: 1.125rem;
+  --radius-control: 0.875rem;
+}
+
+[data-stage] {
+  background: var(--color-paper);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The kids' "you're here" stop bobs gently. */
+  .bob {
+    animation: bob 1.6s ease-in-out infinite;
+  }
+  /* A reward that pops in when it becomes ready. */
+  .pop {
+    animation: pop 420ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  }
+  /* A reward waiting to be collected nudges now and then. */
+  .nudge {
+    animation: nudge 2.6s ease-in-out 1.2s infinite backwards;
+  }
+  /* Something waiting on someone else breathes softly (a proposal in review). */
+  .pulse-soft {
+    animation: pulse-soft 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes bob {
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.6); }
+}
+
+@keyframes pulse-soft {
+  50% { opacity: 0.35; transform: scale(1.6); }
+}
+
+@keyframes nudge {
+  0%, 70%, 100% { transform: translateY(0); }
+  78% { transform: translateY(-3px); }
+  86% { transform: translateY(0); }
+  92% { transform: translateY(-1.5px); }
+}

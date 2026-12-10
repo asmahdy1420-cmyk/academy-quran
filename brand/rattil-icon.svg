@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#176E73"/>
+      <stop offset="1" stop-color="#0F4C5C"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- open book resting on a reading stand (rahl) -->
+  <path d="M256 196 C214 168 158 160 112 170 L112 318 C158 308 214 316 256 344 Z" fill="#FBFAF6"/>
+  <path d="M256 196 C298 168 354 160 400 170 L400 318 C354 308 298 316 256 344 Z" fill="#E9F2EE"/>
+  <path d="M256 196 L256 344" stroke="#0F4C5C" stroke-width="6" stroke-linecap="round"/>
+  <path d="M150 404 L362 328 M362 404 L150 328" stroke="#FBFAF6" stroke-width="22" stroke-linecap="round"/>
+  <!-- the recitation: three lines of verse, the last one marked -->
+  <path d="M142 214 C176 206 208 208 234 220 M142 246 C176 238 208 240 234 252" stroke="#0F4C5C" stroke-opacity=".28" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <path d="M278 220 C304 208 336 206 370 214 M278 252 C304 240 336 238 370 246" stroke="#158566" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <circle cx="256" cy="120" r="20" fill="#4CCB9C"/>
+</svg>

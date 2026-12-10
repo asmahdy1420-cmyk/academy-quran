@@ -1,18 +1,16 @@
-import 'package:academy_app/app/app.dart';
-import 'package:academy_app/app/theme/app_theme.dart';
-import 'package:academy_app/features/hifz/domain/hifz.dart';
-import 'package:academy_app/features/quran/data/quran_repository.dart';
-import 'package:academy_app/features/quran/domain/quran.dart';
-import 'package:academy_app/features/quran/presentation/widgets/quran_ui.dart';
+import 'package:rattil/app/app.dart';
+import 'package:rattil/app/theme/app_theme.dart';
+import 'package:rattil/features/hifz/domain/hifz.dart';
+import 'package:rattil/features/quran/data/quran_repository.dart';
+import 'package:rattil/features/quran/domain/quran.dart';
+import 'package:rattil/features/quran/presentation/widgets/quran_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../fixtures/hifz.dart';
-import '../fixtures/journey.dart';
 import '../fixtures/quran.dart';
 import '../helpers.dart';
-import 'sign_in_flow_test.dart' show frames;
 
 Future<void> _open(WidgetTester tester, TestApp app, {Size size = const Size(420, 2400)}) async {
   await app.session.start();
@@ -180,26 +178,19 @@ void main() {
     expect(app.api.sent('PATCH', 'quran/students/e1/plan').single.data, {'new_amount': null, 'near_portions': null, 'far_pages': null});
   });
 
-  testWidgets('a guardian opens the Quran from the journey: the thirty parts, the review, the plan, exams and certificates', (
-    tester,
-  ) async {
+  testWidgets('a guardian opens the Quran tab: the thirty parts, the review, the plan, exams and certificates', (tester) async {
     final semantics = tester.ensureSemantics();
     final launcher = FakeLauncher.install();
     final app = await TestApp.create(accounts: [guardian]);
     familyRoutes(app.api);
     fxQuranRoutes(app.api);
-    app.api
-      ..on('GET', 'learning/journey/map', fxJourney(stage: 'classic', viewer: 'guardian'))
-      ..on('GET', 'learning/hifz', _boardWithPart30());
+    app.api.on('GET', 'learning/hifz', _boardWithPart30());
     await _open(tester, app);
 
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('الرحلة')));
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('القرآن')));
     await frames(tester, 14);
-    expect(find.text('الخطة والورد والاختبارات والشهادات'), findsOneWidget);
     expect(app.api.sent('GET', 'quran/plan').first.queryParameters, {'learner_id': 'c1'});
-    await tester.tap(find.byKey(const Key('quran-card')));
-    await frames(tester, 14);
-    expect(_location(tester), '/family/journey/quran');
+    expect(_location(tester), '/family/quran');
     expect(find.text('القرآن مع سلمى'), findsOneWidget);
     for (final path in ['quran/exams', 'quran/certificates', 'learning/hifz']) {
       expect(app.api.sent('GET', path).last.queryParameters, {'learner_id': 'c1'}, reason: path);
@@ -249,7 +240,7 @@ void main() {
     await tester.scrollUntilVisible(find.byKey(const Key('quran-open-hifz')), -300, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.byKey(const Key('quran-open-hifz')));
     await frames(tester, 14);
-    expect(_location(tester), '/family/journey/hifz');
+    expect(_location(tester), '/family/quran/hifz');
 
     semantics.dispose();
     await _close(tester);
@@ -258,18 +249,15 @@ void main() {
   testWidgets('a child reads their Quran in stars and simple words, without counts', (tester) async {
     final semantics = tester.ensureSemantics();
     final app = await TestApp.create(accounts: [fxStudent('kids')]);
-    fxStudentRoutes(app.api, 'kids', fxJourney());
+    fxStudentRoutes(app.api, 'kids');
     fxQuranRoutes(app.api, counts: false);
     app.api.on('GET', 'learning/hifz', _boardWithPart30());
     await _open(tester, app, size: const Size(420, 2600));
-    await tester.tap(find.text('رائع!'));
-    await frames(tester, 6);
 
-    expect(find.text('رحلتي مع القرآن ⭐'), findsOneWidget);
-    expect(app.api.sent('GET', 'quran/plan').first.queryParameters, isEmpty, reason: 'the student is their own learner');
-    await tester.tap(find.byKey(const Key('quran-card')));
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('القرآن')));
     await frames(tester, 16);
-    expect(_location(tester), '/kids/journey/quran');
+    expect(app.api.sent('GET', 'quran/plan').first.queryParameters, isEmpty, reason: 'the student is their own learner');
+    expect(_location(tester), '/family/quran');
     expect(find.text('قرآني'), findsOneWidget);
 
     expect(find.text('كل جزء تحفظه يضيء هنا ⭐'), findsOneWidget);
@@ -292,18 +280,6 @@ void main() {
     expect(find.text('اختباراتي'), findsOneWidget);
 
     semantics.dispose();
-    await _close(tester);
-  });
-
-  testWidgets('without the Quran in the academy\'s plan the journey shows no way to it, and no error', (tester) async {
-    final app = await TestApp.create(accounts: [fxStudent('teen')]);
-    fxStudentRoutes(app.api, 'teen', fxJourney(stage: 'teen', style: 'calm'));
-    app.api.on('GET', 'quran/plan', fxNotInPlan, status: 403);
-    await _open(tester, app);
-
-    expect(app.api.sent('GET', 'quran/plan'), isNotEmpty);
-    expect(find.byKey(const Key('quran-card')), findsNothing);
-    expect(find.text('هذا غير متاح في باقة الأكاديمية.'), findsNothing);
     await _close(tester);
   });
 
@@ -340,7 +316,7 @@ void main() {
       });
     await _open(tester, app);
 
-    // From the next lesson's card.
+    // From the lesson in the week's list.
     expect(find.text('ورد الحصة'), findsOneWidget);
     await tester.tap(find.text('ورد الحصة'));
     await frames(tester, 14);
@@ -429,14 +405,11 @@ void main() {
       ..on('GET', 'quran/examiner/exams', fxNotInPlan, status: 403);
     await _open(tester, app);
 
-    // The next lesson (no Quran plan) and the one later today (no Quran in the plan), on the card and in its sheet.
-    expect(find.text('ورد الحصة'), findsNothing);
-    await tester.tap(find.byKey(const Key('lesson-l2')));
-    await frames(tester, 12);
+    // The first lesson (no Quran plan) and the second (no Quran in the plan): both listed, neither with a portion.
+    expect(find.byKey(const Key('lesson-l1')), findsOneWidget);
+    expect(find.byKey(const Key('lesson-l2')), findsOneWidget);
     expect(find.text('ورد الحصة'), findsNothing);
     expect(app.api.sent('GET', 'quran/lessons/l2/portion'), isNotEmpty);
-    await tester.tapAt(const Offset(10, 10));
-    await frames(tester, 10);
     await tester.tap(find.text('المزيد').last);
     await frames(tester, 12);
     expect(find.byKey(const Key('open-quran-exams')), findsNothing);

@@ -6,10 +6,9 @@ import '../../../../app/theme/app_theme.dart';
 import '../../../../core/auth/modules_of.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../shared/motion/motion.dart';
+import '../../../../shared/widgets/kids_ui.dart';
 import '../../../../shared/widgets/lms.dart';
 import '../../../dashboard/presentation/widgets/learner_switcher.dart';
-import '../../../games/presentation/art/art.dart';
-import '../../../games/presentation/games_ui.dart';
 import '../../data/quran_repository.dart';
 
 /// Opens a lesson's Quran portion and record, for its teacher.

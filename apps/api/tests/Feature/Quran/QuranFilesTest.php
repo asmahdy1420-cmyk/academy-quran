@@ -5,9 +5,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
-use Modules\Platform\Filament\Console\Pages\PlatformSettingsPage;
-use Modules\Platform\Filament\Console\Pages\QuranConsole;
-use Modules\Platform\Models\PlatformAdmin;
 use Modules\Quran\Contracts\DTOs\VerseRange;
 use Modules\Quran\Providers\QuranServiceProvider;
 use Modules\Quran\Texts\QuranFiles;
@@ -172,26 +169,6 @@ it('fetches from the command, only once with --if-missing, and says what is ther
 
     fakeTanzil('nothing', $data);
     $this->artisan('curriculum:quran', ['--fetch' => true])->assertFailed();
-});
-
-it('shows the copy in the console and fetches it there, audited', function () {
-    [$text, $data] = tanzilShaped();
-    fakeTanzil($text, $data);
-    $owner = PlatformAdmin::query()->create(['name' => 'سلمى', 'email' => 'salma@company.example', 'password' => 'a-long-password']);
-    $owner->forceFill(['is_owner' => true])->save();
-    app()->setLocale('en');
-    Filament::setCurrentPanel('console');
-    $this->actingAs($owner, 'platform');
-
-    // Its own page in the console (the Quran), no longer a card of the settings.
-    Livewire::test(PlatformSettingsPage::class)->assertDontSee('Not on the server yet');
-    Livewire::test(QuranConsole::class)
-        ->assertSee('Not on the server yet')
-        ->callAction('fetchQuran')
-        ->assertNotified("The Quran's text is on the server, checked: 114 surahs, 6,236 verses.")
-        ->assertSee('Tanzil Quran Text (Simple, Version Test)')->assertSee(hash('sha256', $text));
-
-    expect(json_decode(DB::connection('pgsql_platform')->table('audit_logs')->where('action', 'platform.quran_fetched')->value('data'), true))->toBe(['verses' => 6236]);
 });
 
 it('checks any copy shipped with the code as whole Tanzil text', function () {

@@ -1,0 +1,45 @@
+# Local development: the API with its back office, and Postgres (with the three roles).
+#
+#   docker compose up        then open http://localhost:8100/admin  (owner@demo.test / password)
+#
+# Creates the databases quran and quran_test with the roles from
+# apps/api/database/setup/roles.sql.
+
+services:
+  api:
+    build: ./apps/api
+    image: quran-api:dev
+    ports:
+      - "8100:8000"
+    command: ["sh", "/docker/start.sh"]
+    volumes:
+      - ./apps/api:/app
+      - ./infra/docker/api:/docker:ro
+    environment:
+      APP_ENV: local
+      APP_URL: http://localhost:8100
+      DB_HOST: postgres
+      PLATFORM_DOMAIN: localhost
+      PLATFORM_DEV_ACADEMY: demo
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5440:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./apps/api/database/setup:/setup:ro
+      - ./infra/docker/postgres/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:

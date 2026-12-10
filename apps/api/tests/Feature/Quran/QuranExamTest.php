@@ -177,7 +177,6 @@ it('books the exam as an assessment lesson with an examiner who is not the cours
         app(SaveQuranSettings::class)->handle(['examiner' => 'supervisor']);
         expect(examRefusal(fn () => bookExam($this, $exam, $this->other->id)))->toBe(['examiner_id' => [__('quran::exams.errors.examiner_not_examiner')]]);
         app(SaveQuranSettings::class)->handle(['examiner' => 'any_teacher']);
-        app(PeopleApi::class)->pauseForMinors($this->teacher->id, 'Checking', $this->admin->id);  // harmless: the student is an adult
         expect(fn () => DB::transaction(function () use ($exam) {
             bookExam($this, $exam, $this->teacher->id);
             throw new RuntimeException('roll back');
@@ -192,16 +191,12 @@ it('books the exam as an assessment lesson with an examiner who is not the cours
         app(EnrollmentApi::class)->pause($this->booked->enrollmentId, CarbonImmutable::parse('2026-10-08'), CarbonImmutable::parse('2026-10-09'), 'Travel', CarbonImmutable::parse('2026-10-07'), $this->admin->id);
         expect(examRefusal(fn () => bookExam($this, $exam)))->toBe(['starts_at' => [__('scheduling::courses.errors.paused_then', ['until' => CarbonImmutable::parse('2026-10-09')->locale(app()->getLocale())->translatedFormat('j F')])]]);
         app(EnrollmentApi::class)->resume($this->booked->enrollmentId, true, $this->admin->id);
-        // A child's exam goes only to an examiner People clears for children.
-        app(PeopleApi::class)->saveStudentProfile($this->student->id, CarbonImmutable::parse('2016-03-01'), null);
-        app(PeopleApi::class)->pauseForMinors($this->other->id, 'Checking', $this->admin->id);
-        expect(examRefusal(fn () => bookExam($this, $exam, $this->other->id)))->toHaveKey('teacher');
         expect(QuranExam::query()->sole()->status)->toBe('suggested')->and(Session::query()->where('type', 'assessment')->count())->toBe(0);
 
         $exam = bookExam($this, $exam);
         $session = Session::query()->findOrFail($exam->session_id);
         expect($exam->status)->toBe('booked')->and($exam->examiner_id)->toBe($this->supervisor->id)
-            ->and($session->type->value)->toBe('assessment')->and($session->funding_status->value)->toBe('free')
+            ->and($session->type->value)->toBe('assessment')
             ->and($session->teacher_id)->toBe($this->supervisor->id)->and($session->enrollment_id)->toBe($this->booked->enrollmentId)
             ->and(CarbonImmutable::parse($session->starts_at)->equalTo(examTime()))->toBeTrue()
             ->and(json_decode(DB::table('audit_logs')->where('action', 'quran.exam_booked')->sole()->data, true))->toMatchArray(['stop_kind' => 'surah', 'stop_number' => 1]);

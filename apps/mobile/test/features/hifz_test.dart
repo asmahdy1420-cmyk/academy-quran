@@ -1,14 +1,13 @@
 import 'dart:typed_data';
 
-import 'package:academy_app/app/app.dart';
-import 'package:academy_app/app/theme/app_theme.dart';
-import 'package:academy_app/core/realtime/live.dart';
-import 'package:academy_app/core/state/load_cubit.dart';
-import 'package:academy_app/features/hifz/domain/hifz.dart';
-import 'package:academy_app/features/homework/data/homework_repository.dart';
-import 'package:academy_app/features/homework/domain/recitation.dart';
-import 'package:academy_app/features/homework/presentation/widgets/voice_recorder.dart';
-import 'package:academy_app/features/journey/domain/journey.dart';
+import 'package:rattil/app/app.dart';
+import 'package:rattil/app/theme/app_theme.dart';
+import 'package:rattil/core/realtime/live.dart';
+import 'package:rattil/core/state/load_cubit.dart';
+import 'package:rattil/features/hifz/domain/hifz.dart';
+import 'package:rattil/features/homework/data/homework_repository.dart';
+import 'package:rattil/features/homework/domain/recitation.dart';
+import 'package:rattil/features/homework/presentation/widgets/voice_recorder.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,9 +15,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/realtime_test.dart' show FakeLink, FakeSource, settle;
 import '../fixtures/hifz.dart';
-import '../fixtures/journey.dart';
 import '../helpers.dart';
-import 'sign_in_flow_test.dart' show frames;
 
 Future<void> _open(WidgetTester tester, TestApp app, {Size size = const Size(420, 1600)}) async {
   await app.session.start();
@@ -111,13 +108,6 @@ void main() {
     expect(hifz.chosen(), isEmpty);
   });
 
-  test('the journey says what is left of today\'s review, and nothing until there is a map', () {
-    final none = JourneyMap.fromJson(fxJourney()['data']! as Map<String, dynamic>);
-    expect(none.hifz, isNull);
-    final some = JourneyMap.fromJson(fxJourney(hifz: fxHifzToday)['data']! as Map<String, dynamic>);
-    expect((some.hifz?.due, some.hifz?.doneToday, some.hifz?.daily), (2, 0, 3));
-  });
-
   test('the hifz screen reloads on the hifz signal, and not on others', () async {
     final links = <FakeLink>[];
     final live = Live(
@@ -149,19 +139,15 @@ void main() {
     await live.close();
   });
 
-  testWidgets('the map shows each page in its strength\'s colour, with the key and the counts, from the journey', (tester) async {
+  testWidgets('the map shows each page in its strength\'s colour, with the key and the counts, as the student\'s home', (tester) async {
     final semantics = tester.ensureSemantics();
     final app = await TestApp.create(accounts: [fxStudent('teen')]);
-    fxStudentRoutes(app.api, 'teen', fxJourney(stage: 'teen', style: 'calm', hifz: fxHifzToday));
+    fxStudentRoutes(app.api, 'teen');
     app.api.on('GET', 'learning/hifz', fxHifzBoard());
     await _open(tester, app);
 
-    // The way in is on the journey: what is left of today's review.
-    expect(find.text('ورد الحفظ'), findsOneWidget);
-    expect(find.text('بقيت صفحتان اليوم'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('hifz-card')));
-    await frames(tester, 12);
-    expect(GoRouter.of(tester.element(find.byType(Scaffold).last)).state.matchedLocation, '/teen/journey/hifz');
+    // The student's home is the map.
+    expect(GoRouter.of(tester.element(find.byType(Scaffold).last)).state.matchedLocation, '/family/hifz');
 
     expect(find.text('خريطة الحفظ'), findsOneWidget);
     expect(find.text('3 صفحات محفوظة من 604'), findsOneWidget);
@@ -196,7 +182,6 @@ void main() {
     final app = await TestApp.create(accounts: [guardian]);
     familyRoutes(app.api);
     app.api
-      ..on('GET', 'learning/journey/map', fxJourney(stage: 'kids', viewer: 'guardian', hifz: fxHifzToday))
       ..onWith('GET', 'learning/hifz', (r) {
         final graded =
             app.api.sent('POST', 'learning/hifz/pages/2/grade').length + app.api.sent('POST', 'learning/hifz/pages/3/grade').length;
@@ -206,10 +191,7 @@ void main() {
       ..onWith('POST', 'learning/hifz/pages/*/grade', (r) => (200, fxQuranPage(int.parse(r.path.split('/')[3]))));
     await _open(tester, app, size: const Size(420, 2400));
 
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('الرحلة')));
-    await frames(tester, 14);
-    await tester.tap(find.byKey(const Key('hifz-card')));
-    await frames(tester, 12);
+    // A guardian's home is their child's map.
     expect(find.text('خريطة حفظ سلمى'), findsOneWidget);
     expect(app.api.sent('GET', 'learning/hifz').last.queryParameters, {'learner_id': 'c1'});
 
@@ -252,7 +234,7 @@ void main() {
 
   testWidgets('a child recites a page; the check comes back by itself and shows the words in colour', (tester) async {
     final app = await TestApp.create(accounts: [fxStudent('kids')]);
-    fxStudentRoutes(app.api, 'kids', fxJourney(hifz: {'due': 1, 'done_today': 0, 'daily': 3}));
+    fxStudentRoutes(app.api, 'kids');
     var heard = false;
     app.api
       ..onWith(
@@ -272,13 +254,8 @@ void main() {
       ..on('POST', 'learning/hifz/pages/3/recitations', {'data': fxRecitation()}, status: 202)
       ..onWith('GET', 'learning/hifz/recitations/rc1', (_) => (200, {'data': fxRecitation(status: heard ? 'ready' : 'pending')}));
     await _open(tester, app, size: const Size(420, 2600));
-    await tester.tap(find.text('رائع!'));
-    await frames(tester, 6);
 
-    // The child's own words, on the sea.
-    expect(find.text('بقيت لك صفحة واحدة تسمّعها'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('hifz-card')));
-    await frames(tester, 14);
+    // The child's own words.
     expect(find.text('خريطة حفظي'), findsOneWidget);
     expect(find.text('حفظت 3 صفحات! ⭐'), findsOneWidget);
 
@@ -327,7 +304,7 @@ void main() {
 
   testWidgets('when the check cannot hear the page, the child says how it went instead', (tester) async {
     final app = await TestApp.create(accounts: [fxStudent('middle')]);
-    fxStudentRoutes(app.api, 'middle', fxJourney(stage: 'middle', hifz: fxHifzToday));
+    fxStudentRoutes(app.api, 'middle');
     app.api
       ..on(
         'GET',
@@ -341,8 +318,6 @@ void main() {
       ..on('GET', 'learning/hifz/recitations/rc1', {'data': fxRecitation(status: 'failed')})
       ..on('POST', 'learning/hifz/pages/3/grade', fxQuranPage(3));
     await _open(tester, app, size: const Size(420, 2400));
-    await tester.tap(find.byKey(const Key('hifz-card')));
-    await frames(tester, 14);
 
     await tester.tap(find.byKey(const Key('hifz-latest')));
     await frames(tester, 10);
@@ -387,24 +362,10 @@ void main() {
     await _open(tester, app);
     await tester.tap(find.text('الطلاب').last);
     await frames(tester, 12);
-
-    // No map to show (no Quran text yet): no way to it.
-    await tester.tap(find.byKey(const Key('student-e2')));
-    await frames(tester, 10);
-    expect(find.byKey(const Key('student-hifz')), findsNothing);
-    await tester.tapAt(const Offset(10, 10));
-    await frames(tester, 10);
-
-    // Another subject's course (no Quran in its curriculum, no pages): no map either.
-    await tester.tap(find.byKey(const Key('student-e3')));
-    await frames(tester, 10);
-    expect(find.byKey(const Key('student-hifz')), findsNothing);
-    await tester.tapAt(const Offset(10, 10));
-    await frames(tester, 10);
+    expect(find.text('يوسف خالد'), findsOneWidget);
+    expect(find.text('آدم مالك'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('student-e1')));
-    await frames(tester, 10);
-    await tester.tap(find.byKey(const Key('student-hifz')));
     await frames(tester, 14);
     expect(GoRouter.of(tester.element(find.byType(Scaffold).last)).state.matchedLocation, '/teach/students/e1/hifz');
     expect(find.text('خريطة الحفظ'), findsOneWidget);
@@ -433,7 +394,7 @@ void main() {
       'strength': 'strong',
     });
     expect(find.text('سُجّلت 72 صفحة'), findsOneWidget);
-    expect(app.api.sent('GET', 'teacher/students/e1/hifz').length, greaterThanOrEqualTo(3));
+    expect(app.api.sent('GET', 'teacher/students/e1/hifz').length, greaterThanOrEqualTo(2));
     await frames(tester, 20);
 
     // Part 1 marked by mistake: taken off, after asking.
