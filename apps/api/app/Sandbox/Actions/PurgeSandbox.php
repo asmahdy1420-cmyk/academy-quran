@@ -16,7 +16,8 @@ use RuntimeException;
  * As lms_owner (who owns the tables) with the academy set as the tenant, so row-level security lets it see the rows;
  * the tables' foreign keys restrict deletes, so the tables are emptied children first (a table that still has a
  * child is tried again after the others). The audit log is append-only (a trigger): that trigger is off only
- * inside this one transaction. Only ever a sandbox: the fixed demo and real academies are refused.
+ * inside this one transaction. Only ever a sandbox, or the fixed demo when it is rebuilt (demo(), from
+ * DemoCatchUpSeeder): real academies are refused.
  */
 final class PurgeSandbox
 {
@@ -27,6 +28,20 @@ final class PurgeSandbox
         if (! $academy->is_sandbox) {
             throw new LogicException("Academy {$academy->slug} is not a sandbox.");
         }
+        $this->purge($academy);
+    }
+
+    /** The fixed demo ("demo"), before it is made again with the demo of this version. */
+    public function demo(Academy $academy): void
+    {
+        if ($academy->slug !== 'demo' || $academy->is_sandbox) {
+            throw new LogicException("Academy {$academy->slug} is not the fixed demo.");
+        }
+        $this->purge($academy);
+    }
+
+    private function purge(Academy $academy): void
+    {
         $id = (string) $academy->id;
         $db = DB::connection('pgsql_owner');
 
@@ -60,7 +75,7 @@ final class PurgeSandbox
             }
 
             $db->statement('alter table audit_logs enable trigger audit_logs_append_only');
-            $db->delete('delete from academies where id = ? and is_sandbox', [$id]);
+            $db->delete('delete from academies where id = ? and (is_sandbox or slug = ?)', [$id, 'demo']);
         });
 
         foreach (['local', 'public'] as $disk) {

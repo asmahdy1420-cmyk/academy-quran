@@ -4,6 +4,7 @@ namespace Modules\Quran\Database\Seeders;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Modules\Learning\Models\ReportItem;
 use Modules\Learning\Models\SessionReport;
 use Modules\Quran\Contracts\QuranApi;
@@ -14,7 +15,8 @@ use Modules\Quran\Models\RecitationMistake;
  * The demo's mistakes notebook: a few words marked in the last Quran lesson
  * each learner on a Quran course was given a report for, as their teacher
  * would have in the lesson's mushaf, on that lesson's own passage by the
- * platform's word numbers. Only once the server has the Quran's text, and
+ * platform's word numbers; a learner with no such lesson (a halaqa's) on the
+ * first page of their map, in their last lesson held. Only once the server has the Quran's text, and
  * only for a learner with no marks yet.
  */
 final class DemoMistakesSeeder extends Seeder
@@ -45,24 +47,47 @@ final class DemoMistakesSeeder extends Seeder
             if ($verses === []) {
                 continue;
             }
-            $at = CarbonImmutable::parse($report->session_starts_at)->addMinutes(15);
-            foreach (self::MARKS as [$index, $word, $kind]) {
-                $verse = $verses[$index] ?? null;
-                if ($verse === null) {
-                    continue;
-                }
-                $count = $verse['last'] - $verse['first'] + 1;
-                $place = $word < 0 ? $count + $word + 1 : $word;
-                if ($place < 1 || $place > $count) {
-                    continue;
-                }
-                RecitationMistake::query()->firstOrNew(['session_id' => $report->session_id, 'surah' => $verse['surah'], 'verse' => $verse['verse'], 'word' => $place])
-                    ->forceFill([
-                        'student_id' => $student, 'enrollment_id' => $report->enrollment_id, 'teacher_id' => $report->teacher_id, 'kind' => $kind,
-                        'created_at' => $at, 'updated_at' => $at,
-                    ])->save();
-            }
+            $this->mark($verses, (string) $report->session_id, $student, $report->enrollment_id, (string) $report->teacher_id, CarbonImmutable::parse($report->session_starts_at)->addMinutes(15));
             $done[$student] = true;
+        }
+
+        // Learners with no lesson reported on a passage (a halaqa's): their last lesson held, on the first page of their map.
+        // A halaqa's learners share their lessons: each on a page of their own, so the marks are theirs.
+        $rest = DB::table('hifz_pages')->whereNotIn('student_id', array_keys($done))->select('student_id')
+            ->selectRaw('min(page) as page, max(page) as last')->groupBy('student_id')->orderBy('student_id')->get();
+        foreach ($rest->values() as $i => $row) {
+            $student = (string) $row->student_id;
+            if (RecitationMistake::query()->where('student_id', $student)->exists()) {
+                continue;
+            }
+            $lesson = DB::table('sessions as s')->join('session_participants as p', 'p.session_id', '=', 's.id')
+                ->where('p.user_id', $student)->where('p.role', 'student')->where('s.status', 'completed')->where('s.type', 'regular')
+                ->orderByDesc('s.starts_at')->first(['s.id', 's.starts_at', 's.teacher_id', 'p.enrollment_id']);
+            $verses = $curriculum->quranPage(min((int) $row->page + $i, (int) $row->last))?->verses ?? [];
+            if ($lesson !== null && $verses !== []) {
+                $this->mark($verses, (string) $lesson->id, $student, $lesson->enrollment_id, (string) $lesson->teacher_id, CarbonImmutable::parse($lesson->starts_at)->addMinutes(15));
+            }
+        }
+    }
+
+    /** @param  list<array{surah: int, verse: int, first: int, last: int}>  $verses */
+    private function mark(array $verses, string $sessionId, string $student, ?string $enrollmentId, string $teacherId, CarbonImmutable $at): void
+    {
+        foreach (self::MARKS as [$index, $word, $kind]) {
+            $verse = $verses[$index] ?? null;
+            if ($verse === null) {
+                continue;
+            }
+            $count = $verse['last'] - $verse['first'] + 1;
+            $place = $word < 0 ? $count + $word + 1 : $word;
+            if ($place < 1 || $place > $count) {
+                continue;
+            }
+            RecitationMistake::query()->firstOrNew(['session_id' => $sessionId, 'surah' => $verse['surah'], 'verse' => $verse['verse'], 'word' => $place])
+                ->forceFill([
+                    'student_id' => $student, 'enrollment_id' => $enrollmentId, 'teacher_id' => $teacherId, 'kind' => $kind,
+                    'created_at' => $at, 'updated_at' => $at,
+                ])->save();
         }
     }
 }

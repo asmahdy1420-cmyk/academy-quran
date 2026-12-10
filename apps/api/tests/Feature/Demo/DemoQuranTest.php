@@ -1,16 +1,13 @@
 <?php
 
-use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoCatchUpSeeder;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Modules\Curriculum\Contracts\CurriculumApi;
 use Modules\Learning\Contracts\LearningApi;
 use Modules\Platform\Contracts\TenantDirectory;
 use Modules\Platform\Models\SaasPlan;
-use Modules\Quran\Actions\Lessons\RecordQuranLesson;
 use Modules\Quran\Models\QuranCertificate;
 use Modules\Quran\Models\QuranSettings;
 use Modules\Quran\Texts\QuranText;
@@ -101,7 +98,7 @@ it('comes out with its Quran program once the text is there: plans, recorded les
     expect($state['programs'])->toBe(['full_backward', 'juz_amma_talqin'])
         ->and($state['plans'])->toContain('yousef@demo.test', 'hamza@demo.test')
         ->and($state['results'])->toBeGreaterThanOrEqual(2)
-        ->and($state['exams'])->toBe(['passed', 'suggested'])
+        ->and($state['exams'])->toContain('passed', 'booked', 'suggested')
         ->and($state['certificates'])->toBe(1);
 
     inQuranDemo(function () {
@@ -139,7 +136,7 @@ it('brings a demo made before the Quran\'s text to the same, once', function () 
     expect($after['programs'])->toBe(['full_backward', 'juz_amma_talqin', 'noorani'])
         ->and($after['plans'])->toContain('yousef@demo.test', 'hamza@demo.test')
         ->and($after['results'])->toBeGreaterThanOrEqual(2)
-        ->and($after['exams'])->toBe(['passed', 'suggested'])
+        ->and($after['exams'])->toContain('passed', 'booked', 'suggested')
         ->and($after['certificates'])->toBe(1);
 
     $this->seed(DemoCatchUpSeeder::class);

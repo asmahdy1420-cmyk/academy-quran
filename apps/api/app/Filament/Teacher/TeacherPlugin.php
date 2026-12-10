@@ -9,7 +9,7 @@ use Filament\Panel;
 final class TeacherPlugin implements Plugin
 {
     /** @var list<class-string> */
-    public const PAGES = [Pages\MyLessons::class];
+    public const PAGES = [Pages\TeacherHome::class, Pages\MyLessons::class];
 
     public static function make(): self
     {
@@ -23,7 +23,7 @@ final class TeacherPlugin implements Plugin
 
     public function register(Panel $panel): void
     {
-        $panel->pages(self::PAGES);
+        $panel->pages(self::PAGES)->widgets([Widgets\TeacherToday::class]);
     }
 
     public function boot(Panel $panel): void {}

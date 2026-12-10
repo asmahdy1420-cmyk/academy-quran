@@ -33,6 +33,9 @@ final class QuranHomePage extends Page
 
     protected static ?string $slug = 'quran';
 
+    /** Not in the menu: the office's home (the logo) shows the same board (QuranBoardWidget); this page stays for its links. */
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function canAccess(): bool
     {
         return Gate::allows(Ability::ViewQuranBoard->value);

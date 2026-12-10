@@ -61,6 +61,14 @@ final class DemoQuranPlansSeeder extends Seeder
         ['new' => ['hesitation' => 2], 'near' => ['wrong' => 1], 'far' => []],
     ];
 
+    /** A learner who finds the new part hard: most lessons repeat it (behind their plan's pace). */
+    private const STRUGGLING = [
+        ['new' => ['wrong' => 6, 'hesitation' => 4], 'near' => ['hesitation' => 1], 'far' => []],
+        ['new' => ['hesitation' => 1], 'near' => [], 'far' => []],
+        ['new' => ['wrong' => 5, 'hesitation' => 5, 'tajweed' => 2], 'near' => [], 'far' => ['wrong' => 1]],
+        ['new' => ['wrong' => 7, 'hesitation' => 3], 'near' => ['tajweed' => 1], 'far' => []],
+    ];
+
     /** The real moment the seeder runs (each step sets the clock to its own moment). */
     private CarbonImmutable $now;
 
@@ -79,14 +87,14 @@ final class DemoQuranPlansSeeder extends Seeder
             ]);
         }
 
-        $history = null;
+        $histories = [];
         foreach (self::PLANS as $student => $preset) {
             $course = $this->course($student);
             if ($course === null || QuranPlan::query()->where('enrollment_id', $course->id)->exists()) {
                 continue;
             }
             $program = $this->program($programs, $preset, $owner);
-            $held = $student === 'yousef' && $first ? $this->held($course->id) : collect();
+            $held = $first ? $this->held($course->id) : collect();
             // A plan started before the lessons it records (an hour before the first), else now.
             CarbonImmutable::setTestNow($held->isEmpty() ? null : $held->first()->starts_at->subHour());
             try {
@@ -98,11 +106,14 @@ final class DemoQuranPlansSeeder extends Seeder
                 CarbonImmutable::setTestNow();
             }
             if ($held->isNotEmpty()) {
-                $history = [$plan, $held, $course];
+                $histories[$student] = [$plan, $held, $course];
             }
         }
-        if ($history !== null) {
-            $this->history(...$history);
+        foreach ($histories as $student => [$plan, $held, $course]) {
+            $this->history($plan, $held, $course, $student);
+        }
+        if (isset($histories['yousef'])) {
+            $this->bookNext($histories['yousef'][2]);
         }
     }
 
@@ -148,8 +159,9 @@ final class DemoQuranPlansSeeder extends Seeder
      *
      * @param  Collection<int, Session>  $held
      */
-    private function history(QuranPlan $plan, Collection $held, object $course): void
+    private function history(QuranPlan $plan, Collection $held, object $course, string $student): void
     {
+        $mistakes = $student === 'fahd' ? self::STRUGGLING : self::MISTAKES;
         $plans = app(Plans::class);
         try {
             foreach ($held->values() as $i => $lesson) {
@@ -157,7 +169,7 @@ final class DemoQuranPlansSeeder extends Seeder
                 if ($portion === null) {
                     return;
                 }
-                $parts = array_filter(self::MISTAKES[$i % count(self::MISTAKES)], fn (string $part) => $portion->has($part), ARRAY_FILTER_USE_KEY);
+                $parts = array_filter($mistakes[$i % count($mistakes)], fn (string $part) => $portion->has($part), ARRAY_FILTER_USE_KEY);
                 $now = $lesson->starts_at->addMinutes(25);
                 CarbonImmutable::setTestNow($now);
                 app(RecordQuranLesson::class)->handle((string) $lesson->id, (string) $lesson->teacher_id,
@@ -167,7 +179,8 @@ final class DemoQuranPlansSeeder extends Seeder
                 if ($suggested === null) {
                     continue;
                 }
-                if (QuranExam::query()->where('student_id', $course->student_id)->where('status', 'passed')->exists()) {
+                // Only Yousef is examined; the others' first stop waits for the office to book it.
+                if ($student !== 'yousef' || QuranExam::query()->where('student_id', $course->student_id)->where('status', 'passed')->exists()) {
                     // The next stop reached waits for the office to book it.
                     return;
                 }
@@ -178,12 +191,40 @@ final class DemoQuranPlansSeeder extends Seeder
         }
     }
 
+    /** Yousef's next exam, suggested once he reached it: booked with another teacher of the Quran for tomorrow afternoon. */
+    private function bookNext(object $course): void
+    {
+        $exam = QuranExam::query()->where('student_id', $course->student_id)->where('status', 'suggested')->orderBy('created_at')->first();
+        if ($exam === null) {
+            return;
+        }
+        $owner = (string) DB::table('users')->where('email', self::email('owner'))->value('id');
+        $day = $this->now->setTimezone('Asia/Riyadh')->addDay()->startOfDay();
+        foreach ([16, 15, 14, 18, 13, 19] as $hour) {
+            foreach ($this->examiners($course) as $examiner) {
+                try {
+                    app(BookQuranExam::class)->handle($exam, $examiner, $day->setTime($hour, 30)->utc(), 30, $owner);
+
+                    return;
+                } catch (ValidationException) {
+                    // Busy then: the next hour, or the next examiner.
+                }
+            }
+        }
+    }
+
+    /** @return Collection<int, string> the other teachers of the Quran who may examine the learner */
+    private function examiners(object $course): Collection
+    {
+        return DB::table('user_roles as r')->join('users as u', 'u.id', '=', 'r.user_id')
+            ->where('r.role', 'teacher')->where('u.id', '!=', $course->teacher_id)->whereIn('u.email', [self::email('mahmoud'), self::email('sara'), self::email('mona')])->orderBy('u.email')->pluck('u.id')->map(fn ($id) => (string) $id);
+    }
+
     /** The exam booked with another teacher of the Quran for the day after the lesson that reached it, held, and passed with no mistake. */
     private function examine(QuranExam $exam, Session $after, ?Session $next, object $course): void
     {
         $owner = (string) DB::table('users')->where('email', self::email('owner'))->value('id');
-        $examiners = DB::table('user_roles as r')->join('users as u', 'u.id', '=', 'r.user_id')
-            ->where('r.role', 'teacher')->where('u.id', '!=', $course->teacher_id)->whereIn('u.email', [self::email('mahmoud'), self::email('sara'), self::email('mona')])->orderBy('u.email')->pluck('u.id')->map(fn ($id) => (string) $id);
+        $examiners = $this->examiners($course);
         $latest = min(($next?->starts_at ?? $this->now)->subHours(2)->getTimestamp(), $this->now->subHours(2)->getTimestamp());
         $day = $after->ends_at->setTimezone('Asia/Riyadh')->addDay()->startOfDay();
 

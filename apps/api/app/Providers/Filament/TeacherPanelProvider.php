@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Brand;
 use App\Filament\Teacher\TeacherPlugin;
 use App\Http\Middleware\AuthenticateForPanel;
 use App\Http\Middleware\ResolveTenant;
@@ -11,7 +12,6 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -50,9 +50,9 @@ final class TeacherPanelProvider extends PanelProvider
             // The zone chip in the start corner: the person's own zone and its time, ticking; opened, the academy's and the device's, and a way to change it.
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn () => view('shared::chrome.zone'))
             ->path('teach')
-            // Rattil brand: deep teal, with green for success.
-            ->colors(['primary' => Color::hex('#176E73'), 'success' => Color::hex('#158566'), 'gray' => Color::Slate])
-            ->font('Cairo')
+            // Rattil's look (App\Filament\Brand): teal, emerald, a warm gold, teal-tinted greys.
+            ->colors(Brand::colors())
+            ->font(Brand::FONT)
             ->login()
             ->spa()
             ->maxContentWidth('full')
