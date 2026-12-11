@@ -146,7 +146,7 @@
     request('/api/v1/public/sandbox', {
       name: form.elements.name.value.trim() || null,
       email: email,
-      website: form.elements.website.value,
+      website: form.elements.hp_ref.value,
       cf_turnstile_response: token || null,
       tz: (window.Intl && Intl.DateTimeFormat().resolvedOptions().timeZone) || null,
       lang: lang()
