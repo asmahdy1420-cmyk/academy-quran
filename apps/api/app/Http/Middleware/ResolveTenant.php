@@ -29,8 +29,8 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  *
  * A token for academy A sent to academy B's host or header is refused (403).
  *
- * A sandbox (App\Sandbox) nobody used for sandbox.ttl_hours, or one already deleted, is refused whole
- * (SandboxExpired: 410, a page back to the landing page); any signed-in request to a live one restarts its clock.
+ * A sandbox (App\Sandbox) handed out more than sandbox.ttl_hours ago, or one already deleted, is refused whole
+ * (SandboxExpired: 410, a page back to the landing page); signed-in requests to a live one are noted for stats only.
  */
 final class ResolveTenant
 {
@@ -79,7 +79,7 @@ final class ResolveTenant
 
         $response = $next($request);
 
-        // Signed in (a panel's session or the apps' token, known once the route's own middleware ran): the sandbox is in use.
+        // Signed in (a panel's session or the apps' token, known once the route's own middleware ran): noted, never extending it.
         if ($sandbox !== null && $request->user() !== null) {
             $this->sandboxes->touch($tenant->id);
         }

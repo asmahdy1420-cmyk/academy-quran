@@ -49,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
         Route::prefix('api/v1/public')->middleware('api')->group(function () {
             Route::post('sandbox', [SandboxController::class, 'store'])->name('sandbox.create');
             Route::post('sandbox/enter', [SandboxController::class, 'enter'])->name('sandbox.enter-link');
+            Route::post('sandbox/status', [SandboxController::class, 'status'])->name('sandbox.status');
         });
         Route::middleware(['web', 'tenant'])->group(function () {
             Route::get('sandbox/enter', [SandboxEnterController::class, 'enter'])->name('sandbox.enter');

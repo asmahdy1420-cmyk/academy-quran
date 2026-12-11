@@ -83,13 +83,31 @@ server must not run the reset.
 
 ## Self-serve sandboxes ("Try it yourself")
 
-Each visitor gets an academy at `try-xxxx.<PLATFORM_DOMAIN>`, so before turning it on in production:
+A visitor gives a name and an email on the landing page; the sandbox (a whole academy at `try-xxxx.<PLATFORM_DOMAIN>`
+with an account per role) comes **by email only**. Each address gets one sandbox, ever (`sandbox_email_claims`, an
+HMAC of the normalized address, kept after the sandbox is gone), and a sandbox works for exactly `SANDBOX_TTL_HOURS`
+from when it was sent (using it never extends it). Before turning it on in production:
 
 - a wildcard DNS record `*.<PLATFORM_DOMAIN>` to the server, and a wildcard certificate (certbot with a DNS
   challenge; Caddy needs its DNS plugin) with an nginx `server_name *.<PLATFORM_DOMAIN>` block like the office's;
 - `PLATFORM_DOMAIN`, `CORS_ALLOWED_ORIGINS` (the landing's origin) and the `SANDBOX_*` values in `.env`;
-- the scheduler running (`sandbox:prune` hourly, `sandbox:pool` every ten minutes) and the queue worker (it fills the
-  pool). `SANDBOX_ENABLED=false` turns the endpoint off.
+- mail that reaches strangers: `MAIL_MAILER=smtp` with `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`,
+  `MAIL_ENCRYPTION` (`tls` on 587, `ssl` on 465), `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME`, on a sending domain with SPF,
+  DKIM and DMARC. The sandbox email is the platform's own and passes `MAIL_ALLOWED_DOMAINS`; every other message from
+  inside a sandbox is still held back (`App\Mail\RecipientGuard`);
+- Cloudflare Turnstile: a widget for the landing's domain in the Cloudflare dashboard; its site key in the landing
+  page's `<meta name="rattil-turnstile">`, its secret as `TURNSTILE_SECRET_KEY` (and `TURNSTILE_HOSTNAMES` to pin the
+  landing's host). Without the secret the check is skipped (a warning in the log);
+- the `sandbox-worker` service (`SANDBOX_WORKERS` queue workers on the `sandbox` connection: the emails, then the
+  pool's seeding), the scheduler (`sandbox:prune` hourly, `sandbox:pool` every ten minutes) and the migration
+  (`sandbox_email_claims`, the contact encrypted). `SANDBOX_ENABLED=false` turns the endpoint off.
+
+Sizing (measured locally, 16 cores, 100 requests in the same second): the requests themselves are cheap (all 100
+answered 202 within 5 s); the work is the sandbox. Seeding one takes ~15 s of a worker, handing out a ready one ~1 s.
+From a pool of 100 with 4 workers every email was out within 14 s (peak ~7 cores for those seconds, ~0.6 GB RAM for
+the API); from a pool of 10 with 8 workers the last one took 3.5 min (~8 cores busy throughout). So keep
+`SANDBOX_POOL_SIZE` at the burst you want to absorb (100), with 4 workers: the pool is re-seeded as it is used and every
+`SANDBOX_POOL_MAX_AGE_HOURS` (100 sandboxes ≈ 25 worker-minutes and ~45 MB of database, ~0.45 MB each).
 
 ## Where things are
 

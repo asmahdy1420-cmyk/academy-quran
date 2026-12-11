@@ -4,6 +4,9 @@
 #
 # Creates the databases quran and quran_test with the roles from
 # apps/api/database/setup/roles.sql.
+#
+# Mail (the sandboxes' emails included) goes to Mailpit, a local sink: nothing leaves the machine.
+#   http://localhost:8145  (apps/api/.env: MAIL_MAILER=smtp, MAIL_HOST=mailpit, MAIL_PORT=1025)
 
 services:
   api:
@@ -24,6 +27,12 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8145:8025"
+      - "1145:1025"
 
   postgres:
     image: postgres:17
