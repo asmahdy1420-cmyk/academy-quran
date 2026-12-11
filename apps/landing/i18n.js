@@ -1,6 +1,7 @@
 /* Rattil landing: Arabic (written in the page) and English.
- * Every translatable node carries data-i18n (text), data-i18n-html (markup) or
- * data-i18n-alt (an image's alt) and its Arabic text, so the page reads in
+ * Every translatable node carries data-i18n (text), data-i18n-html (markup),
+ * data-i18n-alt (an image's alt) or data-i18n-aria (a link's aria-label) and
+ * its Arabic text, so the page reads in
  * Arabic with JavaScript off. Screenshots exist in both languages under
  * assets/shots/<lang>/<name>.jpg; each <img data-shot> follows the language. */
 (function () {
@@ -65,6 +66,12 @@
     'sb.err.full': 'Every trial slot is taken right now. Try again a little later, or book a live demo.',
     'sb.err.demo': 'Book a live demo',
     'foot.by': 'by', 'foot.city': 'Istanbul',
+    'foot.follow': 'Follow Progma Tech',
+    'foot.social.x': 'Progma Tech on X',
+    'foot.social.linkedin': 'Progma Tech on LinkedIn',
+    'foot.social.instagram': 'Progma Tech on Instagram',
+    'foot.social.facebook': 'Progma Tech on Facebook',
+    'foot.social.youtube': 'Progma Tech on YouTube',
     'shots.hifz-map': "A student's hifz map"
   };
 
@@ -81,6 +88,7 @@
     nodes('data-i18n').forEach(function (n) { AR[n.getAttribute('data-i18n')] = n.textContent; });
     nodes('data-i18n-html').forEach(function (n) { AR[n.getAttribute('data-i18n-html')] = n.innerHTML; });
     nodes('data-i18n-alt').forEach(function (n) { AR[n.getAttribute('data-i18n-alt')] = n.getAttribute('alt'); });
+    nodes('data-i18n-aria').forEach(function (n) { AR[n.getAttribute('data-i18n-aria')] = n.getAttribute('aria-label'); });
     AR.__title = document.title;
   }
 
@@ -91,6 +99,7 @@
     nodes('data-i18n').forEach(function (n) { var v = dict[n.getAttribute('data-i18n')]; if (v != null) n.textContent = v; });
     nodes('data-i18n-html').forEach(function (n) { var v = dict[n.getAttribute('data-i18n-html')]; if (v != null) n.innerHTML = v; });
     nodes('data-i18n-alt').forEach(function (n) { var v = dict[n.getAttribute('data-i18n-alt')]; if (v != null) n.setAttribute('alt', v); });
+    nodes('data-i18n-aria').forEach(function (n) { var v = dict[n.getAttribute('data-i18n-aria')]; if (v != null) n.setAttribute('aria-label', v); });
     document.querySelectorAll('img[data-shot]').forEach(function (img) {
       img.src = 'assets/shots/' + lang + '/' + img.getAttribute('data-shot') + '.jpg';
     });
