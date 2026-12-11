@@ -59,7 +59,7 @@
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border:1px solid {{ $gold }}; border-radius:12px; padding:3px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="hero-px" align="{{ $start }}" style="border:1px solid #8C7A4A; border-radius:9px; padding:30px 34px 32px; text-align:{{ $start }};">
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="{{ $start }}"><tr>
-                    <td style="padding-{{ $end }}:12px; vertical-align:middle;"><img src="{{ $logo }}" width="44" height="44" alt="" style="display:block; width:44px; height:44px; border:0; border-radius:10px;"></td>
+                    <td style="padding-{{ $end }}:12px; vertical-align:middle;"><img src="{{ isset($message) ? $message->embed($logoPath) : 'cid:rattil-logo' }}" width="44" height="44" alt="" style="display:block; width:44px; height:44px; border:0; border-radius:10px;"></td>
                     <td style="vertical-align:middle; font-family:{!! $font !!}; font-size:22px; line-height:28px; font-weight:800; color:#FFFFFF;">{{ __('sandbox.mail.brand') }}</td>
                 </tr></table>
                 <div style="clear:both; height:26px; line-height:26px; font-size:1px;">&nbsp;</div>
