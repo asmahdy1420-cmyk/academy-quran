@@ -5,6 +5,12 @@ set -e
 cd /app
 sh /docker/sync.sh
 ( while true; do php artisan queue:work --tries=3 --max-time=3600 >>/tmp/queue.log 2>&1; sleep 1; done ) &
+# The sandboxes' own workers: the visitors' emails first, then the pool's seeding (SANDBOX_WORKERS of them).
+i=0
+while [ "$i" -lt "${SANDBOX_WORKERS:-4}" ]; do
+    ( while true; do php artisan queue:work sandbox --queue=sandbox,sandbox-pool --sleep=1 --max-time=3600 >>/tmp/queue-sandbox.log 2>&1; sleep 1; done ) &
+    i=$((i + 1))
+done
 # The scheduler: the lessons' minute sweep, and the sandboxes' hourly prune and pool.
 ( while true; do php artisan schedule:work >>/tmp/schedule.log 2>&1; sleep 1; done ) &
 echo ""

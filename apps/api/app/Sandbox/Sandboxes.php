@@ -42,7 +42,7 @@ final class Sandboxes
         return $id !== null && $this->state($id) !== null;
     }
 
-    /** A signed-in request reached the sandbox: its clock starts again (written at most once every touch_every seconds). */
+    /** A signed-in request reached the sandbox: noted for stats (written at most once every touch_every seconds). It does not extend its life. */
     public function touch(string $academyId): void
     {
         if (! Cache::add('sandbox:touched:'.$academyId, true, (int) config('sandbox.touch_every', 60))) {
@@ -56,8 +56,8 @@ final class Sandboxes
     /** Sandboxes handed out and not expired. */
     public function live(): int
     {
-        return Academy::query()->where('is_sandbox', true)->whereNotNull('sandbox_claimed_at')
-            ->where('sandbox_last_access_at', '>=', CarbonImmutable::now()->subHours(self::ttlHours()))->count();
+        return Academy::query()->where('is_sandbox', true)
+            ->where('sandbox_claimed_at', '>', CarbonImmutable::now()->subHours(self::ttlHours()))->count();
     }
 
     /** A host that names a sandbox ({prefix}…{.platform.domain}), whether or not it is still there. */

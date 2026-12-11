@@ -1,6 +1,7 @@
 <?php
 
 use App\Mail\RecipientGuard;
+use App\Mail\SandboxAccessMail;
 use App\Sandbox\Actions\ClaimSandbox;
 use App\Sandbox\Actions\SeedSandbox;
 use App\Sandbox\Jobs\FillSandboxPool;
@@ -10,6 +11,7 @@ use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Modules\Identity\Models\User;
@@ -19,15 +21,17 @@ use Modules\SharedKernel\Tenancy\TenantContext;
 use Symfony\Component\Mime\Email;
 
 /*
- * Self-serve sandboxes (App\Sandbox): the landing page's "Try it yourself" makes an academy of the visitor's own,
- * filled with the demo, with four accounts of its own; any signed-in request keeps it alive; ttl hours after the
- * last one it is refused, and the hourly prune deletes it with every row and file.
+ * Self-serve sandboxes (App\Sandbox): the landing page's "Try it yourself" emails the visitor an academy of their own,
+ * filled with the demo, with four accounts of its own; ttl hours after it was handed out (fixed) it is refused, and the
+ * hourly prune deletes it with every row and file. The email side (claims, Turnstile, the mail) is SandboxEmailTest.
  */
 
 beforeEach(function () {
     SaasPlan::query()->create(['code' => 'pro', 'name_ar' => 'الاحتراف', 'name_en' => 'Pro', 'max_teachers' => 75, 'max_active_students' => 1000,
         'features' => ['quran', 'groups', 'curriculum']]);
-    config(['sandbox.enabled' => true, 'sandbox.pool_size' => 0, 'sandbox.rate_per_hour' => 3, 'sandbox.max_live' => 50, 'sandbox.ttl_hours' => 24]);
+    config(['sandbox.enabled' => true, 'sandbox.pool_size' => 0, 'sandbox.rate_per_hour' => 3, 'sandbox.max_live' => 50, 'sandbox.ttl_hours' => 24,
+        'sandbox.email_dns' => false, 'sandbox.turnstile.secret' => null, 'sandbox.landing_url' => 'https://rattil.example',
+        'queue.connections.sandbox' => ['driver' => 'sync']]);
     RateLimiter::clear('sandbox:create:'.sha1('127.0.0.1'));
 });
 
@@ -40,6 +44,20 @@ function claimedSandbox(): array
     app(TenantContext::class)->clear();
 
     return $sandbox;
+}
+
+/** The sandbox the last SandboxAccessMail handed out (Mail::fake), as ClaimSandbox answered it. */
+function sentSandbox(): array
+{
+    $sent = null;
+    Mail::assertSent(SandboxAccessMail::class, function (SandboxAccessMail $mail) use (&$sent) {
+        $sent = $mail->sandbox;
+
+        return true;
+    });
+    app(TenantContext::class)->clear();
+
+    return $sent;
 }
 
 function sandboxAcademy(array $sandbox): Academy
@@ -63,9 +81,9 @@ function sandboxLogin(array $sandbox, string $role): string
 }
 
 it('creates a sandbox academy of the demo with four accounts of its own', function () {
-    $response = $this->postJson('/api/v1/public/sandbox', ['name' => 'زائر', 'email' => 'visitor@example.com', 'lang' => 'en'])
-        ->assertCreated()->assertHeader('Cache-Control', 'no-store, private');
-    $data = $response->json('data');
+    Mail::fake();
+    $this->postJson('/api/v1/public/sandbox', ['name' => 'زائر', 'email' => 'visitor@example.com', 'lang' => 'en'])->assertStatus(202);
+    $data = sentSandbox();
     $academy = sandboxAcademy($data);
 
     expect($data['academy']['slug'])->toStartWith('try-')
@@ -77,8 +95,11 @@ it('creates a sandbox academy of the demo with four accounts of its own', functi
         ->and(collect($data['accounts'])->pluck('role')->all())->toBe(['owner', 'teacher', 'guardian', 'student'])
         ->and(collect($data['accounts'])->pluck('password')->unique())->toHaveCount(4)
         ->and($data['accounts'][0]['email'])->toBe("owner@{$data['academy']['slug']}.sandbox.test")
-        ->and($data['enter_url'])->toStartWith("http://{$data['academy']['slug']}.lms.test/sandbox/enter?")
         ->and(CarbonImmutable::parse($data['expires_at'])->diffInHours(CarbonImmutable::now(), true))->toBeGreaterThan(23.9);
+
+    // The visitor's contact is kept encrypted.
+    $raw = (string) DB::connection('pgsql_platform')->table('academies')->where('id', $academy->id)->value('sandbox_contact');
+    expect($raw)->not->toContain('visitor@example.com');
 
     // The whole demo, in this academy only: its owner, four teachers, a guardian, six learners, their lessons.
     expect(sandboxRows($academy->id, 'users'))->toBe(12)
@@ -96,58 +117,61 @@ it('creates a sandbox academy of the demo with four accounts of its own', functi
 });
 
 it('hands out a sandbox from the pool and fills the pool again', function () {
+    Mail::fake();
     config(['sandbox.pool_size' => 1]);
     FillSandboxPool::dispatchSync();
     $waiting = Academy::query()->where('is_sandbox', true)->whereNull('sandbox_claimed_at')->sole();
 
-    $data = $this->postJson('/api/v1/public/sandbox', ['lang' => 'ar'])->assertCreated()->json('data');
+    $this->postJson('/api/v1/public/sandbox', ['email' => 'pool@example.com', 'lang' => 'ar'])->assertStatus(202);
+    $data = sentSandbox();
 
     expect($data['academy']['slug'])->toBe($waiting->slug)->and($data['source'])->toBe('pool')
         ->and(FillSandboxPool::waiting())->toBe(1);
 });
 
-it('refuses a filled hidden field, too many sandboxes from one address, and more than the live cap', function () {
-    $this->postJson('/api/v1/public/sandbox', ['website' => 'http://spam.example'])->assertStatus(422)->assertJsonPath('code', 'sandbox-refused');
+it('refuses a filled hidden field, too many requests from one address, and more than the live cap', function () {
+    Mail::fake();
+    $this->postJson('/api/v1/public/sandbox', ['email' => 'a@example.com', 'website' => 'http://spam.example'])->assertStatus(422)->assertJsonPath('code', 'sandbox-refused');
     expect(Academy::query()->where('is_sandbox', true)->exists())->toBeFalse();
 
     config(['sandbox.rate_per_hour' => 2]);
     RateLimiter::hit('sandbox:create:'.sha1('127.0.0.1'), 3600);
     RateLimiter::hit('sandbox:create:'.sha1('127.0.0.1'), 3600);
-    $this->postJson('/api/v1/public/sandbox', ['lang' => 'en'])->assertStatus(429)->assertHeader('Retry-After')
+    $this->postJson('/api/v1/public/sandbox', ['email' => 'a@example.com', 'lang' => 'en'])->assertStatus(429)->assertHeader('Retry-After')
         ->assertJsonPath('code', 'sandbox-rate-limited');
     RateLimiter::clear('sandbox:create:'.sha1('127.0.0.1'));
 
     config(['sandbox.max_live' => 0]);
-    $this->postJson('/api/v1/public/sandbox', ['lang' => 'en'])->assertStatus(503)->assertJsonPath('code', 'sandbox-full');
+    $this->postJson('/api/v1/public/sandbox', ['email' => 'a@example.com', 'lang' => 'en'])->assertStatus(503)->assertJsonPath('code', 'sandbox-full');
     expect(Academy::query()->where('is_sandbox', true)->exists())->toBeFalse();
+    Mail::assertNothingSent();
 
     config(['sandbox.enabled' => false]);
-    $this->postJson('/api/v1/public/sandbox')->assertNotFound();
+    $this->postJson('/api/v1/public/sandbox', ['email' => 'a@example.com'])->assertNotFound();
 });
 
-it('keeps a sandbox alive while it is used: each signed-in request moves its last access, at most once a minute', function () {
+it('lasts exactly ttl hours from being handed out: using it never extends it', function () {
     $sandbox = claimedSandbox();
     $academy = sandboxAcademy($sandbox);
     $token = sandboxLogin($sandbox, 'guardian');
+    $claimed = $academy->sandbox_claimed_at;
+
+    // Used an hour before the end: noted for stats, but the end does not move.
+    CarbonImmutable::setTestNow($claimed->addHours(23));
     Cache::flush();
-
-    $earlier = CarbonImmutable::now()->subHours(3)->startOfSecond();
-    Academy::query()->whereKey($academy->id)->update(['sandbox_last_access_at' => $earlier]);
     $this->withHeader('X-Academy', $academy->slug)->withToken($token)->getJson('/api/v1/family/learners')->assertOk();
-    $touched = $academy->refresh()->sandbox_last_access_at;
-    expect($touched->greaterThan($earlier->addHours(2)))->toBeTrue();
+    $academy->refresh();
+    expect($academy->sandbox_claimed_at->equalTo($claimed))->toBeTrue()
+        ->and($academy->sandbox_last_access_at?->greaterThan($claimed->addHours(22)))->toBeTrue();
+    $this->postJson('/api/v1/public/sandbox/status', ['token' => $sandbox['token']])->assertOk()
+        ->assertJsonPath('data.expires_at', $claimed->addHours(24)->toIso8601ZuluString());
 
-    // Within the minute: no second write.
-    Academy::query()->whereKey($academy->id)->update(['sandbox_last_access_at' => $earlier]);
-    $this->withHeader('X-Academy', $academy->slug)->withToken($token)->getJson('/api/v1/family/learners')->assertOk();
-    expect($academy->refresh()->sandbox_last_access_at->equalTo($earlier))->toBeTrue();
-
-    // Nobody signed in: no touch either.
-    Cache::flush();
+    // A minute past the 24 hours: refused, though it was used an hour ago.
+    CarbonImmutable::setTestNow($claimed->addHours(24)->addMinute());
     app('auth')->forgetGuards();
+    $this->withHeader('X-Academy', $academy->slug)->withToken($token)->getJson('/api/v1/family/learners')->assertStatus(410);
     $this->flushHeaders();
-    $this->withHeader('X-Academy', $academy->slug)->getJson('/api/v1/branding')->assertOk();
-    expect($academy->refresh()->sandbox_last_access_at->equalTo($earlier))->toBeTrue();
+    $this->postJson('/api/v1/public/sandbox/status', ['token' => $sandbox['token']])->assertStatus(410);
 });
 
 it('signs the office in once through the one-click link', function () {
@@ -168,7 +192,7 @@ it('refuses an expired sandbox everywhere, with the way back to the landing page
     config(['sandbox.landing_url' => 'https://rattil.example']);
     $sandbox = claimedSandbox();
     $academy = sandboxAcademy($sandbox);
-    Academy::query()->whereKey($academy->id)->update(['sandbox_last_access_at' => CarbonImmutable::now()->subHours(25)]);
+    Academy::query()->whereKey($academy->id)->update(['sandbox_claimed_at' => CarbonImmutable::now()->subHours(25)]);
     $guardian = collect($sandbox['accounts'])->firstWhere('role', 'guardian');
 
     $this->withHeader('X-Academy', $academy->slug)->postJson('/api/v1/auth/login', ['login' => $guardian['email'], 'password' => $guardian['password'], 'device_name' => 'x'])
@@ -180,8 +204,8 @@ it('refuses an expired sandbox everywhere, with the way back to the landing page
     $this->get($sandbox['enter_url'])->assertStatus(410);
 
     // Still alive an hour earlier.
-    Academy::query()->whereKey($academy->id)->update(['sandbox_last_access_at' => CarbonImmutable::now()->subHours(23)]);
-    $this->get("{$sandbox['urls']['base']}/admin/login")->assertOk()->assertSee('حساب تجريبي');
+    Academy::query()->whereKey($academy->id)->update(['sandbox_claimed_at' => CarbonImmutable::now()->subHours(23)]);
+    $this->get("{$sandbox['urls']['base']}/admin/login")->assertOk()->assertSee('أكاديمية تجريبية');
 });
 
 it('deletes expired sandboxes with every row and file, and nothing else', function () {
@@ -190,7 +214,7 @@ it('deletes expired sandboxes with every row and file, and nothing else', functi
     $old = claimedSandbox();
     $oldAcademy = sandboxAcademy($old);
     Storage::disk('local')->put("academies/{$oldAcademy->id}/homework/x.txt", 'x');
-    Academy::query()->whereKey($oldAcademy->id)->update(['sandbox_last_access_at' => CarbonImmutable::now()->subHours(25)]);
+    Academy::query()->whereKey($oldAcademy->id)->update(['sandbox_claimed_at' => CarbonImmutable::now()->subHours(25)]);
     // A sandbox never claimed, waiting for longer than the pool keeps one.
     $stale = app(SeedSandbox::class)->handle();
     Academy::query()->whereKey($stale->id)->update(['created_at' => CarbonImmutable::now()->subHours(7)]);
@@ -247,7 +271,7 @@ it('gives each role its own one-click way in, and a fresh one for the access tok
     $this->postJson('/api/v1/public/sandbox/enter', ['token' => 'not-the-token', 'role' => 'owner'])->assertNotFound()->assertJsonPath('code', 'sandbox-unknown');
     $this->postJson('/api/v1/public/sandbox/enter', ['token' => $sandbox['token'], 'role' => 'root'])->assertUnprocessable();
 
-    Academy::query()->whereKey(sandboxAcademy($sandbox)->id)->update(['sandbox_last_access_at' => CarbonImmutable::now()->subHours(25)]);
+    Academy::query()->whereKey(sandboxAcademy($sandbox)->id)->update(['sandbox_claimed_at' => CarbonImmutable::now()->subHours(25)]);
     $this->postJson('/api/v1/public/sandbox/enter', ['token' => $sandbox['token'], 'role' => 'owner'])->assertStatus(410)->assertJsonPath('code', 'sandbox-expired');
 });
 

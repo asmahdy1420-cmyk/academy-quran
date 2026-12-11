@@ -81,6 +81,18 @@ return [
             'after_commit' => false,
         ],
 
+        // Self-serve sandboxes (App\Sandbox): the visitors' emails (queue "sandbox") before the pool's seeding
+        // ("sandbox-pool"), on workers of their own (queue:work sandbox --queue=sandbox,sandbox-pool); a reservation
+        // that outlasts a job (240 s) so a slow one is never run twice.
+        'sandbox' => [
+            'driver' => 'database',
+            'connection' => env('DB_QUEUE_CONNECTION'),
+            'table' => env('DB_QUEUE_TABLE', 'jobs'),
+            'queue' => 'sandbox',
+            'retry_after' => 300,
+            'after_commit' => false,
+        ],
+
         'beanstalkd' => [
             'driver' => 'beanstalkd',
             'host' => env('BEANSTALKD_QUEUE_HOST', 'localhost'),

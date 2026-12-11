@@ -35,7 +35,7 @@ final class Academy extends Model
             'is_sandbox' => 'boolean',
             'sandbox_claimed_at' => 'immutable_datetime',
             'sandbox_last_access_at' => 'immutable_datetime',
-            'sandbox_contact' => 'array',
+            'sandbox_contact' => 'encrypted:array',
         ];
     }
 

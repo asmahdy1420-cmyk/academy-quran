@@ -46,7 +46,8 @@ return [
 
         'smtp' => [
             'transport' => 'smtp',
-            'scheme' => env('MAIL_SCHEME'),
+            // MAIL_ENCRYPTION=ssl (port 465) is implicit TLS; tls or empty uses STARTTLS whenever the server offers it.
+            'scheme' => env('MAIL_SCHEME', in_array(strtolower((string) env('MAIL_ENCRYPTION')), ['ssl', 'smtps'], true) ? 'smtps' : null),
             'url' => env('MAIL_URL'),
             'host' => env('MAIL_HOST', '127.0.0.1'),
             'port' => env('MAIL_PORT', 2525),
@@ -122,7 +123,6 @@ return [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
-
 
     // Recipients' domains this server may mail (comma-separated). Empty: any. A public demo sets it.
     'allowed_domains' => env('MAIL_ALLOWED_DOMAINS', ''),

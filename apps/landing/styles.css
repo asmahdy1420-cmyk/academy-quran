@@ -172,7 +172,11 @@ html[dir="rtl"] .try-card .cred { text-align: right; }
 .sandbox-box .eyebrow { color: var(--mint); }
 .sandbox-box h2 { margin: 0 0 8px; font-size: clamp(24px, 2.6vw, 34px); color: var(--paper); }
 .sandbox-box .lead-sm { margin: 0 0 18px; max-width: 760px; opacity: .9; }
-.sandbox-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 14px; align-items: end; margin-bottom: 14px; }
+.sandbox-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; margin-bottom: 14px; }
+.sandbox-form .turnstile { min-height: 65px; min-width: 0; }
+.sandbox-form .turnstile[hidden] { display: none; }
+.sandbox-form .btn { align-self: center; justify-self: start; }
+.sandbox-form .turnstile[hidden] + .btn { grid-column: 1 / -1; }
 .sandbox-form label { display: block; font-weight: 600; font-size: 14px; }
 .sandbox-form input { display: block; width: 100%; margin-top: 6px; font: inherit; padding: 11px 14px; border: 1px solid rgba(251, 250, 246, .25); border-radius: 12px; background: rgba(251, 250, 246, .95); color: var(--ink); }
 .sandbox-form input:focus { outline: 2px solid var(--mint); border-color: transparent; }
@@ -189,11 +193,13 @@ html[dir="rtl"] .try-card .cred { text-align: right; }
 .sandbox-box .account h3 { margin: 0; font-size: 19px; color: var(--teal-900); }
 .sandbox-box .account p { margin: 0; font-size: 14px; color: var(--ink-dim); flex: 1; }
 .sandbox-box .account .btn { width: 100%; padding: 12px 16px; }
-.sandbox-box .creds { border-top: 1px dashed var(--line); padding-top: 8px; }
-.sandbox-box .cred-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--ink-dim); }
-.sandbox-box .cred-row code { font-size: 12px; color: var(--teal-900); overflow-wrap: anywhere; text-align: left; user-select: all; }
-.sandbox-box .copy { font: inherit; font-size: 11px; border: 0; background: transparent; color: var(--teal-700); text-decoration: underline; cursor: pointer; padding: 0; }
+.sandbox-box .until { margin: 4px 0 0; padding: 10px 16px; border-radius: 12px; border-inline-start: 4px solid #C8902B; background: rgba(251, 250, 246, .1); font-size: 14px; }
+.sandbox-box .until time { display: block; font-weight: 800; font-size: 17px; color: #F7D896; }
+.sandbox-sent .sent-mark { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 18px; margin-bottom: 14px; color: var(--mint); background: rgba(76, 203, 156, .12); }
+.sandbox-sent .sent-email { color: #F7D896; overflow-wrap: anywhere; }
+.sandbox-box .error-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.sandbox-box .error-actions [hidden] { display: none; }
 .shared-eyebrow { margin-top: 8px; }
-@media (max-width: 1000px) { .sandbox-box .accounts { grid-template-columns: 1fr 1fr; } .sandbox-form { grid-template-columns: 1fr; } }
-@media (max-width: 600px) { .sandbox-box { padding: 24px 16px; } .sandbox-box .accounts { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .sandbox-box .accounts { grid-template-columns: 1fr 1fr; } .sandbox-form { grid-template-columns: 1fr; } .sandbox-form .btn { justify-self: stretch; } }
+@media (max-width: 600px) { #try > .container { padding: 0 12px; } .sandbox-box { padding: 24px 16px; } .sandbox-box .accounts { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .sandbox-box .spinner { animation-duration: 2.4s; } }

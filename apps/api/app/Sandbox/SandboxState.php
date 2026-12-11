@@ -4,7 +4,7 @@ namespace App\Sandbox;
 
 use Carbon\CarbonImmutable;
 
-/** A sandbox's clock: claimed (handed to a visitor) or waiting in the pool, and its last signed-in request. */
+/** A sandbox's clock: claimed (handed to a visitor) or waiting in the pool, and its last signed-in request (for stats only). */
 final readonly class SandboxState
 {
     public function __construct(
@@ -12,19 +12,16 @@ final readonly class SandboxState
         public ?CarbonImmutable $lastAccessAt,
     ) {}
 
-    /** Handed out, and nobody signed in to it for the last ttl hours. A sandbox waiting in the pool never expires. */
+    /** Handed out more than ttl hours ago (fixed: using it never extends it). A sandbox waiting in the pool never expires. */
     public function expired(?CarbonImmutable $now = null): bool
     {
-        if ($this->claimedAt === null) {
-            return false;
-        }
-        $last = $this->lastAccessAt ?? $this->claimedAt;
+        $ends = $this->expiresAt();
 
-        return $last->addHours(Sandboxes::ttlHours())->lessThan($now ?? CarbonImmutable::now());
+        return $ends !== null && ! $ends->greaterThan($now ?? CarbonImmutable::now());
     }
 
     public function expiresAt(): ?CarbonImmutable
     {
-        return ($this->lastAccessAt ?? $this->claimedAt)?->addHours(Sandboxes::ttlHours());
+        return $this->claimedAt?->addHours(Sandboxes::ttlHours());
     }
 }

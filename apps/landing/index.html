@@ -12,9 +12,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri+Quran&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <!-- Where "Try it yourself" asks for a sandbox. Empty: http://localhost:8100 on localhost, else the office host. -->
   <meta name="rattil-api" content="">
+  <!-- Cloudflare Turnstile's site key for that request. Empty: Cloudflare's always-passing test key on localhost, else no widget. -->
+  <meta name="rattil-turnstile" content="">
   <script>
     // The remembered language before the first paint, so an English visitor never sees the page flip.
     (function () { try { var l = localStorage.getItem('rattil-lang'); if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; } } catch (e) {} })();
@@ -157,73 +159,87 @@
       <div class="sandbox-step" data-step="form">
         <p class="eyebrow" data-i18n="sb.eyebrow">أكاديمية تجريبية خاصة بك</p>
         <h2 data-i18n="sb.title">جرّب رتّل بنفسك، على أكاديمية لك وحدك</h2>
-        <p class="lead-sm" data-i18n="sb.lead">في ثوانٍ تحصل على أكاديمية كاملة ببيانات تجريبية: معلمون وطلاب وحصص وخرائط حفظ وشهادات، وتدخل بضغطة واحدة كإدارة الأكاديمية أو كمعلم أو كولي أمر أو كطالب. لا يُرسل منها أي بريد ولا رسالة.</p>
-        <p class="notice" data-field="notice" hidden></p>
-        <form class="sandbox-form">
-          <label><span data-i18n="sb.m.name">اسمك (اختياري)</span><input name="name" maxlength="80" autocomplete="name"></label>
-          <label><span data-i18n="sb.m.email">بريدك (اختياري، لنتواصل معك إن أردت)</span><input name="email" type="email" maxlength="120" autocomplete="email" dir="ltr"></label>
+        <p class="lead-sm" data-i18n="sb.lead">اكتب بريدك ونرسل إليك أكاديمية كاملة ببيانات تجريبية: معلمون وطلاب وحصص وخرائط حفظ وشهادات، وتدخل بضغطة واحدة كإدارة الأكاديمية أو كمعلم أو كولي أمر أو كطالب.</p>
+        <p class="notice" data-field="notice" role="alert" hidden></p>
+        <form class="sandbox-form" novalidate>
+          <label><span data-i18n="sb.m.name">اسمك</span><input name="name" maxlength="80" autocomplete="name"></label>
+          <label><span data-i18n="sb.m.email">بريدك (نرسل إليه الدخول)</span><input name="email" type="email" maxlength="120" autocomplete="email" dir="ltr" required></label>
           <!-- Left empty by people; scripts fill it. -->
           <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-          <button class="btn btn-accent" type="submit" data-i18n="sb.open">أنشئ أكاديميتي التجريبية</button>
+          <div class="turnstile" data-turnstile></div>
+          <button class="btn btn-accent" type="submit" data-i18n="sb.open">أرسل إليّ أكاديميتي التجريبية</button>
         </form>
-        <p class="rule" data-i18n="sb.m.rule">تُحذف الأكاديمية التجريبية وكل بياناتها بعد ٢٤ ساعة من آخر دخول إليها.</p>
+        <p class="rule" data-i18n="sb.m.rule">لكل بريد تجربة واحدة. تعمل الأكاديمية ٢٤ ساعة من إرسالها، ثم تُحذف بكل بياناتها.</p>
       </div>
 
       <div class="sandbox-step" data-step="loading" hidden>
         <div class="spinner" aria-hidden="true"></div>
-        <p data-i18n="sb.m.loading">نجهّز أكاديميتك… لحظات.</p>
+        <p data-i18n="sb.m.loading">لحظة…</p>
+      </div>
+
+      <div class="sandbox-step sandbox-sent" data-step="sent" hidden>
+        <div class="sent-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="48" height="48"><rect x="5" y="11" width="38" height="27" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M7 14l17 13 17-13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
+        </div>
+        <p class="eyebrow" data-i18n="sb.eyebrow">أكاديمية تجريبية خاصة بك</p>
+        <h2 data-i18n="sb.sent.title">افتح بريدك</h2>
+        <p class="lead-sm"><span data-i18n="sb.sent.to">أرسلنا أكاديميتك التجريبية إلى</span> <strong class="sent-email" dir="ltr" data-field="sent-email"></strong></p>
+        <p class="lead-sm" data-i18n="sb.sent.body">تصل الرسالة خلال دقيقة أو دقيقتين، وفيها زر يفتح أكاديميتك وحساب كل دور. إن لم تجدها فانظر في مجلد الرسائل غير المرغوب فيها.</p>
       </div>
 
       <div class="sandbox-step" data-step="done" hidden>
         <div class="done-head">
           <div>
             <p class="eyebrow" data-i18n="sb.eyebrow">أكاديمية تجريبية خاصة بك</p>
-            <h2 data-i18n="sb.m.ready">أكاديميتك التجريبية جاهزة</h2>
+            <h2 data-field="academy"></h2>
             <p class="lead-sm" data-i18n="sb.m.pick">اختر الدور الذي تريد تجربته، وادخل بضغطة واحدة في لسان جديد. تبقى هذه الصفحة كما هي لتنتقل بين الأدوار.</p>
           </div>
-          <button type="button" class="link-btn" data-sandbox-reset data-i18n="sb.new">أنشئ أكاديمية جديدة</button>
+          <p class="until"><span data-i18n="sb.until">تعمل حتى</span> <time data-field="until"></time></p>
         </div>
-        <p class="notice" data-field="enter-error" hidden></p>
+        <p class="notice" data-field="enter-error" role="alert" hidden></p>
         <div class="accounts">
           <div class="account" data-role="owner">
             <h3 data-i18n="sb.r.owner">إدارة الأكاديمية</h3>
             <p data-i18n="sb.d.owner">الطلاب والمعلمون والحصص والحلقات، وتقدّم كل طالب في الحفظ، والمناهج والاختبارات والشهادات.</p>
             <button type="button" class="btn btn-accent" data-enter="owner" data-i18n="sb.e.owner">ادخل كإدارة الأكاديمية</button>
-            <div class="creds"><div class="cred-row"><span data-i18n="sb.email">البريد</span><code dir="ltr" data-field="email"></code><button type="button" class="copy" data-copy="email" data-i18n="sb.copy">نسخ</button></div><div class="cred-row"><span data-i18n="sb.password">كلمة المرور</span><code dir="ltr" data-field="password"></code><button type="button" class="copy" data-copy="password" data-i18n="sb.copy">نسخ</button></div></div>
           </div>
           <div class="account" data-role="teacher">
             <h3 data-i18n="sb.r.teacher">المعلم</h3>
             <p data-i18n="sb.d.teacher">حصص اليوم وورد كل طالب، والمصحف المشترك في الحصة، وتقرير الحصة والواجبات.</p>
             <button type="button" class="btn btn-accent" data-enter="teacher" data-i18n="sb.e.teacher">ادخل كمعلم</button>
-            <div class="creds"><div class="cred-row"><span data-i18n="sb.email">البريد</span><code dir="ltr" data-field="email"></code><button type="button" class="copy" data-copy="email" data-i18n="sb.copy">نسخ</button></div><div class="cred-row"><span data-i18n="sb.password">كلمة المرور</span><code dir="ltr" data-field="password"></code><button type="button" class="copy" data-copy="password" data-i18n="sb.copy">نسخ</button></div></div>
           </div>
           <div class="account" data-role="guardian">
             <h3 data-i18n="sb.r.guardian">ولي الأمر</h3>
             <p data-i18n="sb.d.guardian">خريطة حفظ الأبناء، ودفتر الأخطاء، وتقارير الحصص، والاختبارات والشهادات.</p>
             <button type="button" class="btn btn-accent" data-enter="guardian" data-i18n="sb.e.guardian">ادخل كولي أمر</button>
-            <div class="creds"><div class="cred-row"><span data-i18n="sb.email">البريد</span><code dir="ltr" data-field="email"></code><button type="button" class="copy" data-copy="email" data-i18n="sb.copy">نسخ</button></div><div class="cred-row"><span data-i18n="sb.password">كلمة المرور</span><code dir="ltr" data-field="password"></code><button type="button" class="copy" data-copy="password" data-i18n="sb.copy">نسخ</button></div></div>
           </div>
           <div class="account" data-role="student">
             <h3 data-i18n="sb.r.student">الطالب</h3>
             <p data-i18n="sb.d.student">ورد اليوم والمراجعة اليومية، والمصحف ودفتر أخطائه، والواجبات.</p>
             <button type="button" class="btn btn-accent" data-enter="student" data-i18n="sb.e.student">ادخل كطالب</button>
-            <div class="creds"><div class="cred-row"><span data-i18n="sb.email">البريد</span><code dir="ltr" data-field="email"></code><button type="button" class="copy" data-copy="email" data-i18n="sb.copy">نسخ</button></div><div class="cred-row"><span data-i18n="sb.password">كلمة المرور</span><code dir="ltr" data-field="password"></code><button type="button" class="copy" data-copy="password" data-i18n="sb.copy">نسخ</button></div></div>
           </div>
         </div>
-        <p class="rule" data-i18n="sb.m.rule2">حساب تجريبي: تُحذف الأكاديمية وكل بياناتها بعد ٢٤ ساعة من آخر دخول، وكل دخول يمدّ المهلة ٢٤ ساعة أخرى.</p>
+        <p class="rule" data-i18n="sb.m.rule2">حساب تجريبي ببيانات وهمية: لا يُرسل منه بريد ولا رسالة لأحد. كلمات المرور في الرسالة التي وصلتك، والأكاديمية تُحذف بكل بياناتها في الموعد المكتوب أعلاه.</p>
       </div>
 
       <div class="sandbox-step" data-step="error" hidden>
-        <h2 data-i18n="sb.m.failed">تعذّر إنشاء الأكاديمية</h2>
+        <h2 data-i18n="sb.m.failed">تعذّر إرسال الأكاديمية</h2>
         <p class="lead-sm" data-field="error"></p>
-        <button class="btn btn-ghost" type="button" data-sandbox-retry data-i18n="sb.m.retry">حاول مرة أخرى</button>
+        <div class="error-actions">
+          <a class="btn btn-light" href="#demo" data-error-demo hidden data-i18n="sb.err.demo">اطلب عرضًا مباشرًا</a>
+          <button class="btn btn-ghost" type="button" data-sandbox-retry data-i18n="sb.m.retry">حاول مرة أخرى</button>
+        </div>
       </div>
 
       <!-- Words the script shows, kept here so they switch language with the page. -->
       <div hidden>
-        <span data-i18n="sb.copied">نُسخ</span>
         <span data-i18n="sb.err.network">تعذّر الاتصال بالخادم. تحقّق من الاتصال وحاول مرة أخرى.</span>
-        <span data-i18n="sb.err.gone">انتهت مدة أكاديميتك التجريبية السابقة وحُذفت. أنشئ أكاديمية جديدة.</span>
+        <span data-i18n="sb.err.gone">انتهت مدة أكاديميتك التجريبية وحُذفت.</span>
+        <span data-i18n="sb.err.email">اكتب بريدك لنرسل إليك الدخول.</span>
+        <span data-i18n="sb.err.captcha">أكمل التحقق أعلى الزر ثم أرسل.</span>
+        <span data-i18n="sb.err.used">هذا البريد حصل على تجربته من قبل، فلكل بريد تجربة واحدة. اطلب عرضًا مباشرًا ونرتّبه لك.</span>
+        <span data-i18n="sb.err.busy">طلبات كثيرة في وقت قصير. حاول بعد قليل.</span>
+        <span data-i18n="sb.err.full">النسخ التجريبية مشغولة كلها الآن. حاول بعد قليل، أو اطلب عرضًا مباشرًا.</span>
       </div>
     </div>
 
@@ -276,7 +292,7 @@
   </div>
 </footer>
 
-<script src="i18n.js?v=4"></script>
-<script src="sandbox.js?v=2"></script>
+<script src="i18n.js?v=5"></script>
+<script src="sandbox.js?v=3"></script>
 </body>
 </html>

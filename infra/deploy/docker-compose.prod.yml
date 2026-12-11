@@ -49,6 +49,13 @@ services:
     command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600"]
     depends_on: [api]
 
+  # The sandboxes' emails and their pool (apps/api/config/sandbox.php): workers of their own, so a burst of visitors
+  # never waits behind other jobs. SANDBOX_WORKERS of them (see infra/deploy/README.md for sizing).
+  sandbox-worker:
+    <<: *api
+    command: ["sh", "-c", "for i in $$(seq $${SANDBOX_WORKERS:-4}); do php artisan queue:work sandbox --queue=sandbox,sandbox-pool --sleep=1 --max-time=3600 & done; wait"]
+    depends_on: [api]
+
   scheduler:
     <<: *api
     command: ["php", "artisan", "schedule:work"]

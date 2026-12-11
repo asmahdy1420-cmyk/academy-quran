@@ -35,8 +35,12 @@ Then:
 | http://localhost:8100/my | a guardian (or the student `yousef@demo.test`) | `yousef.guardian@demo.test` / `password` |
 
 Your own sandbox academy (as a visitor of the landing page gets one): serve `apps/landing` (for example
-`python3 -m http.server 8130 --directory apps/landing`), open http://localhost:8130 and press "جرّب بنفسك". It opens at
-`http://try-xxxx.localhost:8100` and is deleted 24 hours after its last sign-in (`php artisan sandbox:prune`).
+`python3 -m http.server 8130 --directory apps/landing`), open http://localhost:8130, and in "جرّب بنفسك" give a name
+and an email. The sandbox comes by email only: locally every message lands in Mailpit at http://localhost:8145
+(nothing leaves the machine). Its button opens the landing page with the roles (`#try&t=…`), and each role's link goes
+straight in at `http://try-xxxx.localhost:8100`. One sandbox per email address, ever; it works for exactly 24 hours
+from when it was sent, then it is refused and deleted (`php artisan sandbox:prune`). Turnstile uses Cloudflare's
+public test keys locally.
 
 The portal: `cd apps/web && npm install && API_INTERNAL_URL=http://localhost:8100 ACADEMY=demo npm run dev`.
 The app: see [apps/mobile/README.md](apps/mobile/README.md).

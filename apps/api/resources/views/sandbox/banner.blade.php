@@ -30,6 +30,6 @@
                 @endforeach
             </span>
         @endif
-        <a class="sb-new" href="{{ config('sandbox.landing_url') }}" target="_blank" rel="noopener">{{ __('sandbox.banner_new') }}</a>
+        <a class="sb-new" href="{{ rtrim((string) config('sandbox.landing_url'), '/') }}/#demo" target="_blank" rel="noopener">{{ __('sandbox.banner_new') }}</a>
     </div>
 @endif
