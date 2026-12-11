@@ -73,7 +73,8 @@ final class SandboxAccessMail extends Mailable
             'roles' => array_map(fn (array $a) => $a + ['enter' => $landing.'/#try&t='.$token.'&role='.$a['role']], $this->sandbox['accounts']),
             'until' => self::formatTime(CarbonImmutable::parse($this->sandbox['expires_at']), $lang, $this->timezone),
             'hours' => (int) $this->sandbox['ttl_hours'],
-            'logo' => $landing.'/assets/rattil-icon-96.png',
+            // Embedded in the message itself (cid:), so it shows without loading anything from the web.
+            'logoPath' => resource_path('mail/rattil-icon-96.png'),
             'landing' => $landing,
             'demoUrl' => $landing.'/#demo',
             'contact' => (string) config('sandbox.contact_email', 'rattil@progma.tech'),
@@ -96,9 +97,17 @@ final class SandboxAccessMail extends Mailable
     {
         $tz = $timezone !== null && in_array($timezone, timezone_identifiers_list(), true) ? $timezone : 'UTC';
         $formatter = new IntlDateFormatter($lang === 'ar' ? 'ar' : 'en', IntlDateFormatter::FULL, IntlDateFormatter::SHORT, $tz);
-        $label = $tz === 'UTC' ? ($lang === 'ar' ? 'بتوقيت غرينتش' : 'UTC') : str_replace('_', ' ', $tz);
+        $label = $tz === 'UTC' ? ($lang === 'ar' ? 'بتوقيت غرينتش' : 'UTC') : self::zoneName($tz, $lang);
 
         return $formatter->format($at->getTimestamp()).' ('.$label.')';
+    }
+
+    /** "توقيت تركيا" / "Turkey Time" rather than "Europe/Istanbul"; the identifier if ICU has no name for it. */
+    private static function zoneName(string $tz, string $lang): string
+    {
+        $name = \IntlTimeZone::createTimeZone($tz)->getDisplayName(false, \IntlTimeZone::DISPLAY_GENERIC_LOCATION, $lang === 'ar' ? 'ar' : 'en');
+
+        return is_string($name) && $name !== '' && ! str_starts_with($name, 'GMT') ? $name : str_replace('_', ' ', $tz);
     }
 
     private function lang(): string
